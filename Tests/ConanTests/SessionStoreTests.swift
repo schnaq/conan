@@ -176,7 +176,7 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertFalse(watson.adds.contains { $0.project == "x" }, "double-count: Conan re-wrote the main frame")
         let side = watson.adds.first
         XCTAssertEqual(side?.project, "y")
-        XCTAssertTrue(side?.tags.contains("conan") ?? false)
+        XCTAssertEqual(side?.tags, [])
     }
 
     func testConanStopWritesMainAndSidesAndClearsRunningFrame() throws {

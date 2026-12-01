@@ -49,9 +49,9 @@ final class AccrualTests: XCTestCase {
         let commands = Accrual.flushCommands(main: main, sides: [side], at: stop, timeZone: utc)
 
         XCTAssertEqual(commands.count, 2)
-        // side first: active 3000s * 0.1 = 300s, tagged conan, anchored at side start
+        // side first: active 3000s * 0.1 = 300s, untagged, anchored at side start
         XCTAssertEqual(commands[0].project, "side")
-        XCTAssertEqual(commands[0].tags, ["conan"])
+        XCTAssertEqual(commands[0].tags, [])
         XCTAssertEqual(commands[0].from, "2023-11-14 22:23:20")   // base + 600
         XCTAssertEqual(commands[0].to, "2023-11-14 22:28:20")     // + 300
         // main: 3600s * 1.0, untagged, [start, stop]
@@ -68,9 +68,17 @@ final class AccrualTests: XCTestCase {
         let commands = Accrual.flushCommands(main: main, sides: [side], at: base.addingTimeInterval(3600), timeZone: utc)
 
         XCTAssertEqual(commands[0].project, "side")
-        XCTAssertEqual(commands[0].tags, ["review", "conan"])   // user tag + auto conan
+        XCTAssertEqual(commands[0].tags, ["review"])   // user tags pass through unchanged
         XCTAssertEqual(commands[1].project, "main")
         XCTAssertEqual(commands[1].tags, ["meeting"])
+    }
+
+    func testFlushKeepsUserTypedConanTagOnce() {
+        let side = SideProject(name: "side", percent: 0.5, intervalStart: base, tags: ["conan"])
+
+        let commands = Accrual.flushCommands(main: nil, sides: [side], at: base.addingTimeInterval(3600), timeZone: utc)
+
+        XCTAssertEqual(commands.first?.tags, ["conan"])
     }
 
     func testFlushDropsTinySide() {

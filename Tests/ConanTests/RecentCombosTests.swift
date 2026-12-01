@@ -24,6 +24,15 @@ final class RecentCombosTests: XCTestCase {
         XCTAssertEqual(combos.first?.display, "p +alpha +zeta")
     }
 
+    func testDropsLegacyConanTagFromHistory() {
+        let frames = [
+            frame("side", ["conan"],           "2026-06-22T09:00:00+02:00"),
+            frame("side", ["review", "conan"], "2026-06-23T09:00:00+02:00"),
+        ]
+        let combos = RecentCombos.from(frames)
+        XCTAssertEqual(combos.map(\.display), ["side +review", "side"])
+    }
+
     func testUntaggedDisplaysAsBareName() {
         let combos = RecentCombos.from([frame("solo", [], "2026-06-23T09:00:00+02:00")])
         XCTAssertEqual(combos.first?.display, "solo")

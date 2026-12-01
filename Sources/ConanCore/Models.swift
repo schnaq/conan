@@ -29,8 +29,7 @@ public struct MainSession: Codable, Equatable, Sendable {
 
 /// A side project that accrues a fraction of main time while switched on.
 /// `percent` is a fraction (e.g. 0.10 for 10%). `intervalStart` marks the start
-/// of the current open accrual interval (forward-only). `tags` are user tags
-/// (the auto `conan` tag is added at flush time).
+/// of the current open accrual interval (forward-only). `tags` are user tags.
 public struct SideProject: Identifiable, Codable, Equatable, Sendable {
     public var id: UUID
     public var name: String

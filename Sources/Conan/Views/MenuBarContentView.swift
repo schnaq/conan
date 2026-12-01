@@ -9,27 +9,30 @@ struct MenuBarContentView: View {
     @State private var draft = TrackDraft()
     @State private var reportRange: ReportRange = .today
 
+    /// The popover keeps one size. `MenuBarExtra` re-centres a window whose
+    /// content changes height instead of keeping it under the menu bar, so
+    /// taller content scrolls instead of resizing the window.
+    private static let popoverSize = CGSize(width: 320, height: 480)
+    private static let padding: CGFloat = 14
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
+                .padding(.horizontal, Self.padding)
 
-            if !store.watsonAvailable {
-                watsonMissing
-            } else if tab == .track {
-                TrackView(tab: $tab, draft: $draft)
-            } else {
-                ReportTabView(range: $reportRange)
-            }
+            content
+                .frame(maxHeight: .infinity, alignment: .top)
 
             if let error = store.lastError {
                 Text(error)
                     .font(.caption)
                     .foregroundStyle(.red)
                     .lineLimit(2)
+                    .padding(.horizontal, Self.padding)
             }
         }
-        .padding(14)
-        .frame(width: 320)
+        .padding(.vertical, Self.padding)
+        .frame(width: Self.popoverSize.width, height: Self.popoverSize.height, alignment: .top)
         // Stopping commits frames, so the recent sessions change.
         .onChange(of: store.isRunning) { isRunning in
             if !isRunning { store.refreshProjects() }
@@ -39,6 +42,28 @@ struct MenuBarContentView: View {
             store.reconcile()   // reflect a terminal `watson start`/`stop` right away
             store.refreshProjects()
             store.refreshReport()
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if !store.watsonAvailable {
+            watsonMissing
+                .padding(.horizontal, Self.padding)
+        } else {
+            // The horizontal padding sits inside the scroll view so focus
+            // rings and hover backgrounds aren't clipped at its edge.
+            ScrollView {
+                Group {
+                    if tab == .track {
+                        TrackView(tab: $tab, draft: $draft)
+                    } else {
+                        ReportTabView(range: $reportRange)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Self.padding)
+            }
         }
     }
 

@@ -68,9 +68,17 @@ final class AccrualTests: XCTestCase {
         let commands = Accrual.flushCommands(main: main, sides: [side], at: base.addingTimeInterval(3600), timeZone: utc)
 
         XCTAssertEqual(commands[0].project, "side")
-        XCTAssertEqual(commands[0].tags, ["review"])   // only user tags, no auto tag
+        XCTAssertEqual(commands[0].tags, ["review"])   // user tags pass through unchanged
         XCTAssertEqual(commands[1].project, "main")
         XCTAssertEqual(commands[1].tags, ["meeting"])
+    }
+
+    func testFlushKeepsUserTypedConanTagOnce() {
+        let side = SideProject(name: "side", percent: 0.5, intervalStart: base, tags: ["conan"])
+
+        let commands = Accrual.flushCommands(main: nil, sides: [side], at: base.addingTimeInterval(3600), timeZone: utc)
+
+        XCTAssertEqual(commands.first?.tags, ["conan"])
     }
 
     func testFlushDropsTinySide() {

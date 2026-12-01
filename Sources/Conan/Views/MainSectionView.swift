@@ -48,9 +48,8 @@ struct MainSectionView: View {
     private var idle: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                TextField("project name", text: $projectInput)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit(start)
+                CompletingTextField(placeholder: "project name", text: $projectInput,
+                                    completion: projectCompletion, onSubmit: start)
                 if !store.recentCombos.isEmpty || !store.projects.isEmpty {
                     Menu {
                         if !store.recentCombos.isEmpty {
@@ -77,10 +76,9 @@ struct MainSectionView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(trimmed.isEmpty)
             }
-            TextField("tags (optional, space-separated)", text: $tagsInput)
-                .textFieldStyle(.roundedBorder)
+            CompletingTextField(placeholder: "tags (optional, space-separated)", text: $tagsInput,
+                                completion: tagsCompletion, onSubmit: start)
                 .font(.caption)
-                .onSubmit(start)
             if let setup = store.lastSetup {
                 Button {
                     store.resumeAll()
@@ -97,6 +95,16 @@ struct MainSectionView: View {
         let sides = setup.sides.count
         let suffix = sides == 0 ? "" : " + \(sides) side\(sides == 1 ? "" : "s")"
         return "Resume \(setup.mainProject)\(suffix)"
+    }
+
+    private var projectCompletion: Completion? {
+        Completion.project(for: projectInput,
+                           candidates: Completion.projectCandidates(recent: store.recentCombos, all: store.projects))
+    }
+
+    private var tagsCompletion: Completion? {
+        Completion.tags(for: tagsInput,
+                        candidates: Completion.tagCandidates(recent: store.recentCombos, project: trimmed))
     }
 
     private var trimmed: String {

@@ -8,7 +8,7 @@ public enum Tags {
     public static func parse(_ input: String) -> [String] {
         var seen = Set<String>()
         var result: [String] = []
-        for token in input.split(whereSeparator: { $0 == " " || $0 == "," || $0 == "\n" || $0 == "\t" }) {
+        for token in input.split(whereSeparator: isSeparator) {
             var tag = String(token)
             while tag.hasPrefix("+") { tag.removeFirst() }
             tag = tag.trimmingCharacters(in: .whitespaces)
@@ -17,5 +17,10 @@ public enum Tags {
             result.append(tag)
         }
         return result
+    }
+
+    /// Characters that separate tags in free-text input.
+    public static func isSeparator(_ c: Character) -> Bool {
+        c == " " || c == "," || c == "\n" || c == "\t"
     }
 }

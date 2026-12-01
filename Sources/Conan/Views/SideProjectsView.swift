@@ -20,17 +20,15 @@ struct SideProjectsView: View {
 
             VStack(spacing: 6) {
                 HStack(spacing: 6) {
-                    TextField("project", text: $newName)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit(add)
+                    CompletingTextField(placeholder: "project", text: $newName,
+                                        completion: nameCompletion, onSubmit: add)
                     percentField
                     Button("Add", action: add)
                         .disabled(trimmedName.isEmpty)
                 }
-                TextField("tags (optional)", text: $newTags)
-                    .textFieldStyle(.roundedBorder)
+                CompletingTextField(placeholder: "tags (optional)", text: $newTags,
+                                    completion: tagsCompletion, onSubmit: add)
                     .font(.caption)
-                    .onSubmit(add)
             }
         }
     }
@@ -73,6 +71,16 @@ struct SideProjectsView: View {
             Stepper("", value: $newPercent, in: 1...100, step: 5)
                 .labelsHidden()
         }
+    }
+
+    private var nameCompletion: Completion? {
+        Completion.project(for: newName,
+                           candidates: Completion.projectCandidates(recent: store.recentCombos, all: store.projects))
+    }
+
+    private var tagsCompletion: Completion? {
+        Completion.tags(for: newTags,
+                        candidates: Completion.tagCandidates(recent: store.recentCombos, project: trimmedName))
     }
 
     private var trimmedName: String {

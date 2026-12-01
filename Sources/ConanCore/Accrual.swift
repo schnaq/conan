@@ -18,10 +18,6 @@ public struct WatsonAddCommand: Equatable, Sendable {
 /// Pure time-allocation math + watson frame materialization. No I/O, no global
 /// state — this is the fully unit-tested core of Conan.
 public enum Accrual {
-    /// Tag applied to every auto-allocated side-project frame so it is
-    /// identifiable in `watson report`/`watson log`.
-    public static let sideTag = "conan"
-
     /// Whole seconds accrued for an interval at a given fraction (0…1+).
     /// Rounds to the nearest second at the last moment (watson stores int epochs).
     public static func accruedSeconds(intervalSeconds: Double, percent: Double) -> Int {
@@ -60,7 +56,7 @@ public enum Accrual {
     }
 
     /// The set of watson frames to write when closing intervals at time `t`.
-    /// Side projects flush first (each tagged `conan`), then the main project at
+    /// Side projects flush first (with their user tags), then the main project at
     /// 100%. Forward-only: each side accrues only from its own `intervalStart`.
     /// Tiny (<1s) intervals are dropped.
     public static func flushCommands(
@@ -76,13 +72,11 @@ public enum Accrual {
                 intervalSeconds: t.timeIntervalSince(side.intervalStart),
                 percent: side.percent
             )
-            // User tags + the auto `conan` tag (don't duplicate if typed).
-            let tags = side.tags.contains(sideTag) ? side.tags : side.tags + [sideTag]
             if let command = addCommand(
                 project: side.name,
                 start: side.intervalStart,
                 accruedSeconds: secs,
-                tags: tags,
+                tags: side.tags,
                 timeZone: timeZone
             ) {
                 commands.append(command)

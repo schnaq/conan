@@ -86,6 +86,13 @@ public struct SessionSetup: Codable, Equatable, Sendable {
         self.mainTags = main.tags
         self.sides = sides.map { Side(name: $0.name, percent: $0.percent, tags: $0.tags) }
     }
+
+    /// One-line description for the "resume" entry: "Resume · #tag + 2 sides".
+    public var resumeSummary: String {
+        let sidesText = sides.isEmpty ? "" : "+ \(sides.count) side\(sides.count == 1 ? "" : "s")"
+        let detail = [Tags.hashtags(mainTags.sorted()), sidesText].filter { !$0.isEmpty }.joined(separator: " ")
+        return detail.isEmpty ? "Resume last session" : "Resume · \(detail)"
+    }
 }
 
 /// Everything persisted to `state.json` for crash recovery. Dates are encoded as

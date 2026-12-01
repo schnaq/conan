@@ -14,6 +14,11 @@ final class TagsTests: XCTestCase {
         XCTAssertEqual(Tags.parse("   spaced   ,, "), ["spaced"])
     }
 
+    func testHashtagsJoinsWithHashPrefix() {
+        XCTAssertEqual(Tags.hashtags(["review", "backend"]), "#review #backend")
+        XCTAssertEqual(Tags.hashtags([]), "")
+    }
+
     func testDeduplicatesPreservingOrder() {
         XCTAssertEqual(Tags.parse("a b a c b"), ["a", "b", "c"])
     }

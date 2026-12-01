@@ -43,6 +43,37 @@ final class RecentCombosTests: XCTestCase {
         XCTAssertEqual(RecentCombos.from(frames, limit: 5).count, 5)
     }
 
+    func testResumedComboIsDroppedWhenSetupHasNoSides() {
+        let combos = [ProjectTags(project: "a", tags: ["x", "y"]), ProjectTags(project: "b", tags: [])]
+        let setup = SessionSetup(mainProject: "a", mainTags: ["y", "x"], sides: [])
+        XCTAssertEqual(RecentCombos.excludingResumed(combos, setup: setup).map(\.project), ["b"])
+    }
+
+    func testResumedComboStaysWhenSetupHasSides() {
+        // Resuming restarts the sides too, so starting the project alone is a different action.
+        let combos = [ProjectTags(project: "a", tags: []), ProjectTags(project: "b", tags: [])]
+        let setup = SessionSetup(mainProject: "a", mainTags: [], sides: [.init(name: "s", percent: 0.1)])
+        XCTAssertEqual(RecentCombos.excludingResumed(combos, setup: setup), combos)
+    }
+
+    func testNothingIsDroppedWithoutSetup() {
+        let combos = [ProjectTags(project: "a", tags: [])]
+        XCTAssertEqual(RecentCombos.excludingResumed(combos, setup: nil), combos)
+    }
+
+    func testHashtagDisplay() {
+        XCTAssertEqual(ProjectTags(project: "a", tags: ["x", "y"]).hashtagDisplay, "a #x #y")
+        XCTAssertEqual(ProjectTags(project: "a", tags: []).hashtagDisplay, "a")
+    }
+
+    func testResumeSummary() {
+        let side = SessionSetup.Side(name: "s", percent: 0.1)
+        XCTAssertEqual(SessionSetup(mainProject: "a", mainTags: [], sides: []).resumeSummary, "Resume last session")
+        XCTAssertEqual(SessionSetup(mainProject: "a", mainTags: ["y", "x"], sides: []).resumeSummary, "Resume · #x #y")
+        XCTAssertEqual(SessionSetup(mainProject: "a", mainTags: [], sides: [side]).resumeSummary, "Resume · + 1 side")
+        XCTAssertEqual(SessionSetup(mainProject: "a", mainTags: ["x"], sides: [side, side]).resumeSummary, "Resume · #x + 2 sides")
+    }
+
     func testDecodesLogFrameIgnoringExtraKeys() throws {
         let json = """
         [{"id":"abc","project":"bechtle","start":"2026-06-22T08:53:37+02:00","stop":"2026-06-22T09:57:22+02:00","tags":["meeting","review"]}]

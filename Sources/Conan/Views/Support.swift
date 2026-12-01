@@ -18,10 +18,53 @@ struct SectionHeader: View {
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
-        Text(title.uppercased())
-            .font(.caption2.weight(.semibold))
+        Text(title)
+            .font(.caption)
             .foregroundStyle(.secondary)
-            .tracking(0.5)
+    }
+}
+
+/// Shared geometry of the popover's list rows (clickable or not).
+enum RowMetrics {
+    static let horizontalPadding: CGFloat = 6
+    static let verticalPadding: CGFloat = 4
+    /// Height of a two-line row, so one-line rows keep the same rhythm.
+    static let minContentHeight: CGFloat = 29
+}
+
+extension View {
+    /// Row height and insets shared by `HoverRow` and static rows.
+    func rowChrome() -> some View {
+        frame(minHeight: RowMetrics.minContentHeight)
+            .padding(.vertical, RowMetrics.verticalPadding)
+            .padding(.horizontal, RowMetrics.horizontalPadding)
+    }
+}
+
+/// A full-width clickable row that highlights on hover, like a menu item.
+struct HoverRow<Content: View>: View {
+
+    let action: () -> Void
+    @ViewBuilder let content: Content
+    @State private var isHovered = false
+
+    var body: some View {
+        Button {
+            isHovered = false   // the row may vanish or the popover close under the pointer
+            action()
+        } label: {
+            HStack(spacing: 6) { content }
+                .rowChrome()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    Color.primary.opacity(isHovered ? 0.07 : 0),
+                    in: RoundedRectangle(cornerRadius: 6)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .onDisappear { isHovered = false }
     }
 }
 

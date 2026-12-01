@@ -18,6 +18,11 @@ public struct ProjectTags: Identifiable, Equatable, Sendable {
     public var display: String {
         tags.isEmpty ? project : project + " " + tags.map { "+\($0)" }.joined(separator: " ")
     }
+
+    /// "project #tag1 #tag2", matching how tags are shown in the popover.
+    public var hashtagDisplay: String {
+        tags.isEmpty ? project : project + " " + Tags.hashtags(tags)
+    }
 }
 
 public enum RecentCombos {
@@ -42,5 +47,14 @@ public enum RecentCombos {
             if result.count >= limit { break }
         }
         return result
+    }
+
+    /// `combos` without the variant a "resume last session" entry already
+    /// covers. A setup with sides is kept: resuming restarts the sides too, so
+    /// starting that project alone is a different action.
+    public static func excludingResumed(_ combos: [ProjectTags], setup: SessionSetup?) -> [ProjectTags] {
+        guard let setup, setup.sides.isEmpty else { return combos }
+        let resumed = ProjectTags(project: setup.mainProject, tags: setup.mainTags.sorted())
+        return combos.filter { $0.id != resumed.id }
     }
 }

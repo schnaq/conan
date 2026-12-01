@@ -23,7 +23,7 @@ struct ReportBody: View {
                         Text(TimeFormat.human(tag.time))
                             .monospacedDigit()
                     }
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.leading, 12)
                 }

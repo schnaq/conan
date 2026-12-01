@@ -117,7 +117,7 @@ Conan self-updates via [Sparkle](https://sparkle-project.org). It reads the appc
 `https://github.com/schnaq/conan/releases/latest/download/appcast.xml`, and when a newer build
 is published it downloads, verifies (EdDSA + Developer ID), installs, and relaunches — gated by
 the **Automatically check for updates** toggle, with a manual **Check for Updates…** button in
-the popover footer. Sparkle compares the monotonic `CFBundleVersion`.
+the gear menu in the popover header. Sparkle compares the monotonic `CFBundleVersion`.
 
 `publish.sh` handles the release side: it generates an EdDSA-signed `appcast.xml` (via Sparkle's
 `generate_appcast`) pointing at the new DMG and uploads it alongside `Conan-X.Y.Z.dmg`.
@@ -144,7 +144,7 @@ automatically (instantly when you open the popover, otherwise within ~30 s).
 
 ## Settings
 
-In the popover footer:
+Behind the gear in the popover header:
 
 - **Start at login** — registers Conan as a macOS login item (`SMAppService`).
 - **Remind me when I'm not tracking** — while Conan is running, if you've been
@@ -154,7 +154,7 @@ In the popover footer:
   (requested when you enable it).
 - **Automatically check for updates** — Conan checks GitHub for newer releases (via Sparkle)
   and offers to install them. Use **Check for Updates…** for a manual check.
-- **MacroPad** — off by default. Turn it on to drive Conan from an
+- **Connect MacroPad** — off by default. Turn it on to drive Conan from an
   [Adafruit MacroPad RP2040](https://www.adafruit.com/product/5128) running the schnaqqi firmware
   from [`schnaq/macropad`](https://github.com/schnaq/macropad) (see below). While off, Conan opens
   no serial port and looks for no device.

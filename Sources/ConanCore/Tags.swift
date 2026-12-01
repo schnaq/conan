@@ -17,6 +17,11 @@ public enum Tags {
         return result
     }
 
+    /// "#review #backend" for display next to a project name ("" when untagged).
+    public static func hashtags(_ tags: [String]) -> String {
+        tags.map { "#\($0)" }.joined(separator: " ")
+    }
+
     /// A token without its leading watson-style `+` signs.
     static func droppingPlus(_ token: Substring) -> Substring {
         token.drop(while: { $0 == "+" })

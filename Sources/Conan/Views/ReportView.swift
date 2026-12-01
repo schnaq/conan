@@ -7,16 +7,6 @@ struct ReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                SectionHeader("Today · watson")
-                Spacer()
-                Button { store.refreshReport() } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-            }
-
             if let report = store.todayReport, !report.projects.isEmpty {
                 ReportBody(report: report)
             } else {
@@ -27,8 +17,8 @@ struct ReportView: View {
 
             if store.isRunning {
                 Text("The current session is written to watson when you stop.")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }

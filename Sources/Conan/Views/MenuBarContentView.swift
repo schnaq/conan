@@ -8,6 +8,7 @@ struct MenuBarContentView: View {
     @State private var tab: PopoverTab = .track
     @State private var draft = TrackDraft()
     @State private var reportRange: ReportRange = .today
+    @State private var settingsError: String?
 
     /// The popover keeps one size. `MenuBarExtra` re-centres a window whose
     /// content changes height instead of keeping it under the menu bar, so
@@ -23,7 +24,7 @@ struct MenuBarContentView: View {
             content
                 .frame(maxHeight: .infinity, alignment: .top)
 
-            if let error = store.lastError {
+            ForEach([store.lastError, settingsError].compactMap { $0 }, id: \.self) { error in
                 Text(error)
                     .font(.caption)
                     .foregroundStyle(.red)
@@ -77,7 +78,7 @@ struct MenuBarContentView: View {
         .fixedSize()
         .disabled(!store.watsonAvailable)
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .trailing) { SettingsMenu() }
+        .overlay(alignment: .trailing) { SettingsMenu(error: $settingsError) }
     }
 
     private var watsonMissing: some View {

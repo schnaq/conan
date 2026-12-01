@@ -13,8 +13,8 @@ tracks lands in watson, so `watson report --day` keeps working as before.
   Forward-only: a side project accrues only from the moment you start it.
 - **Stop** the main project (stops everything) or any side project individually.
 - Conan **owns all timing** and appends completed frames straight into watson's `frames`
-  file when intervals close (no `watson` binary or Python needed). Side frames are tagged
-  `+conan` so you can spot them in `watson report`/`watson log`.
+  file when intervals close (no `watson` binary or Python needed). Conan adds no tag of
+  its own (older `+conan` tags in your history are not reused).
 - **Terminal-aware:** Conan keeps watson's running-frame `state` in sync, so
   `watson start <project>` in the terminal shows up in Conan (marked *started in terminal*)
   and `watson stop` stops it there too. The running frame is closed **exactly once** — by
@@ -117,7 +117,7 @@ Conan self-updates via [Sparkle](https://sparkle-project.org). It reads the appc
 `https://github.com/schnaq/conan/releases/latest/download/appcast.xml`, and when a newer build
 is published it downloads, verifies (EdDSA + Developer ID), installs, and relaunches — gated by
 the **Automatically check for updates** toggle, with a manual **Check for Updates…** button in
-the popover footer. Sparkle compares the monotonic `CFBundleVersion`.
+the gear menu in the popover header. Sparkle compares the monotonic `CFBundleVersion`.
 
 `publish.sh` handles the release side: it generates an EdDSA-signed `appcast.xml` (via Sparkle's
 `generate_appcast`) pointing at the new DMG and uploads it alongside `Conan-X.Y.Z.dmg`.
@@ -144,7 +144,7 @@ automatically (instantly when you open the popover, otherwise within ~30 s).
 
 ## Settings
 
-In the popover footer:
+Behind the gear in the popover header:
 
 - **Start at login** — registers Conan as a macOS login item (`SMAppService`).
 - **Remind me when I'm not tracking** — while Conan is running, if you've been

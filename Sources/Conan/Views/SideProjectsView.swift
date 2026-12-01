@@ -73,15 +73,15 @@ struct SideProjectsView: View {
     private var addForm: some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
-                TextField("Project", text: $draft.sideName)
+                CompletingTextField(placeholder: "Project", text: $draft.sideName,
+                                    completion: nameCompletion, onSubmit: add)
                     .focused($isNameFocused)
                     .onAppear { isNameFocused = true }
-                    .onSubmit(add)
                 percentField
             }
             HStack(spacing: 6) {
-                TextField("Tags (optional)", text: $draft.sideTags)
-                    .onSubmit(add)
+                CompletingTextField(placeholder: "Tags (optional)", text: $draft.sideTags,
+                                    completion: tagsCompletion, onSubmit: add)
                     .help("Space-separated")
                 Button("Cancel") { draft.isAddingSide = false }
                     .keyboardShortcut(.cancelAction)
@@ -102,6 +102,14 @@ struct SideProjectsView: View {
             Stepper("", value: $draft.sidePercent, in: 1...100, step: 5)
                 .labelsHidden()
         }
+    }
+
+    private var nameCompletion: Completion? {
+        Completion.project(for: draft.sideName, recent: store.recentCombos, all: store.projects)
+    }
+
+    private var tagsCompletion: Completion? {
+        Completion.tags(for: draft.sideTags, recent: store.recentCombos, project: trimmedName)
     }
 
     private var trimmedName: String {

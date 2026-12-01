@@ -8,10 +8,8 @@ public enum Tags {
     public static func parse(_ input: String) -> [String] {
         var seen = Set<String>()
         var result: [String] = []
-        for token in input.split(whereSeparator: { $0 == " " || $0 == "," || $0 == "\n" || $0 == "\t" }) {
-            var tag = String(token)
-            while tag.hasPrefix("+") { tag.removeFirst() }
-            tag = tag.trimmingCharacters(in: .whitespaces)
+        for token in input.split(whereSeparator: isSeparator) {
+            let tag = String(droppingPlus(token)).trimmingCharacters(in: .whitespaces)
             guard !tag.isEmpty, !seen.contains(tag) else { continue }
             seen.insert(tag)
             result.append(tag)
@@ -22,5 +20,15 @@ public enum Tags {
     /// "#review #backend" for display next to a project name ("" when untagged).
     public static func hashtags(_ tags: [String]) -> String {
         tags.map { "#\($0)" }.joined(separator: " ")
+    }
+
+    /// A token without its leading watson-style `+` signs.
+    static func droppingPlus(_ token: Substring) -> Substring {
+        token.drop(while: { $0 == "+" })
+    }
+
+    /// Characters that separate tags in free-text input.
+    public static func isSeparator(_ c: Character) -> Bool {
+        c == " " || c == "," || c == "\n" || c == "\t"
     }
 }

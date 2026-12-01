@@ -63,13 +63,12 @@ struct TimerCardView: View {
                 .foregroundStyle(.secondary)
         }
         HStack(spacing: 6) {
-            TextField("Project", text: $draft.project)
-                .onSubmit(start)
-            TextField("Tags (optional)", text: $draft.tags)
-                .onSubmit(start)
+            CompletingTextField(placeholder: "Project", text: $draft.project,
+                                completion: projectCompletion, onSubmit: start)
+            CompletingTextField(placeholder: "Tags (optional)", text: $draft.tags,
+                                completion: tagsCompletion, onSubmit: start)
                 .help("Space-separated")
         }
-        .textFieldStyle(.roundedBorder)
         Button(action: start) {
             Text("Start").frame(maxWidth: .infinity)
         }
@@ -83,6 +82,14 @@ struct TimerCardView: View {
             .font(.system(size: 34, weight: .medium))
             .monospacedDigit()
             .contentTransition(.numericText())
+    }
+
+    private var projectCompletion: Completion? {
+        Completion.project(for: draft.project, recent: store.recentCombos, all: store.projects)
+    }
+
+    private var tagsCompletion: Completion? {
+        Completion.tags(for: draft.tags, recent: store.recentCombos, project: trimmed)
     }
 
     private var trimmed: String {

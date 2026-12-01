@@ -24,6 +24,15 @@ final class RecentCombosTests: XCTestCase {
         XCTAssertEqual(combos.first?.display, "p +alpha +zeta")
     }
 
+    func testDropsLegacyConanTagFromHistory() {
+        let frames = [
+            frame("side", ["conan"],           "2026-06-22T09:00:00+02:00"),
+            frame("side", ["review", "conan"], "2026-06-23T09:00:00+02:00"),
+        ]
+        let combos = RecentCombos.from(frames)
+        XCTAssertEqual(combos.map(\.display), ["side +review", "side"])
+    }
+
     func testUntaggedDisplaysAsBareName() {
         let combos = RecentCombos.from([frame("solo", [], "2026-06-23T09:00:00+02:00")])
         XCTAssertEqual(combos.first?.display, "solo")
@@ -32,15 +41,6 @@ final class RecentCombosTests: XCTestCase {
     func testRespectsLimit() {
         let frames = (0..<20).map { frame("p\($0)", [], "2026-06-\(String(format: "%02d", 1 + $0))T09:00:00+02:00") }
         XCTAssertEqual(RecentCombos.from(frames, limit: 5).count, 5)
-    }
-
-    func testSkipsSideProjectFrames() {
-        let frames = [
-            frame("main", ["review"],             "2026-06-23T09:00:00+02:00"),
-            frame("side", [Accrual.sideTag],      "2026-06-23T09:05:00+02:00"),
-            frame("side", ["x", Accrual.sideTag], "2026-06-23T09:06:00+02:00"),
-        ]
-        XCTAssertEqual(RecentCombos.from(frames).map(\.display), ["main +review"])
     }
 
     func testResumedComboIsDroppedWhenSetupHasNoSides() {

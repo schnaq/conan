@@ -74,13 +74,11 @@ struct SideProjectsView: View {
     }
 
     private var nameCompletion: Completion? {
-        Completion.project(for: newName,
-                           candidates: Completion.projectCandidates(recent: store.recentCombos, all: store.projects))
+        Completion.project(for: newName, recent: store.recentCombos, all: store.projects)
     }
 
     private var tagsCompletion: Completion? {
-        Completion.tags(for: newTags,
-                        candidates: Completion.tagCandidates(recent: store.recentCombos, project: trimmedName))
+        Completion.tags(for: newTags, recent: store.recentCombos, project: trimmedName)
     }
 
     private var trimmedName: String {

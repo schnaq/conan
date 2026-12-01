@@ -98,13 +98,11 @@ struct MainSectionView: View {
     }
 
     private var projectCompletion: Completion? {
-        Completion.project(for: projectInput,
-                           candidates: Completion.projectCandidates(recent: store.recentCombos, all: store.projects))
+        Completion.project(for: projectInput, recent: store.recentCombos, all: store.projects)
     }
 
     private var tagsCompletion: Completion? {
-        Completion.tags(for: tagsInput,
-                        candidates: Completion.tagCandidates(recent: store.recentCombos, project: trimmed))
+        Completion.tags(for: tagsInput, recent: store.recentCombos, project: trimmed)
     }
 
     private var trimmed: String {

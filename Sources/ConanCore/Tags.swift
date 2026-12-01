@@ -9,14 +9,17 @@ public enum Tags {
         var seen = Set<String>()
         var result: [String] = []
         for token in input.split(whereSeparator: isSeparator) {
-            var tag = String(token)
-            while tag.hasPrefix("+") { tag.removeFirst() }
-            tag = tag.trimmingCharacters(in: .whitespaces)
+            let tag = String(droppingPlus(token)).trimmingCharacters(in: .whitespaces)
             guard !tag.isEmpty, !seen.contains(tag) else { continue }
             seen.insert(tag)
             result.append(tag)
         }
         return result
+    }
+
+    /// A token without its leading watson-style `+` signs.
+    static func droppingPlus(_ token: Substring) -> Substring {
+        token.drop(while: { $0 == "+" })
     }
 
     /// Characters that separate tags in free-text input.

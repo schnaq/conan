@@ -85,4 +85,27 @@ final class CompletionTests: XCTestCase {
         XCTAssertEqual(Completion.tagCandidates(recent: recent, project: "conan"),
                        ["meeting", "review", "mail", "meetup"])
     }
+
+    func testTagCandidatesMatchTheProjectCaseInsensitively() {
+        let recent = [ProjectTags(project: "other", tags: ["mail"]),
+                      ProjectTags(project: "conan", tags: ["meeting"])]
+        XCTAssertEqual(Completion.tagCandidates(recent: recent, project: "Conan"), ["meeting", "mail"])
+    }
+
+    // MARK: - from session history
+
+    func testProjectFromHistoryPrefersRecentOverAlphabetical() {
+        let recent = [ProjectTags(project: "cobalt", tags: [])]
+        XCTAssertEqual(Completion.project(for: "co", recent: recent, all: ["conan", "cobalt"])?.completed, "cobalt")
+    }
+
+    func testTagsFromHistoryPreferTagsOfTheTypedProject() {
+        let recent = [ProjectTags(project: "other", tags: ["meetup"]),
+                      ProjectTags(project: "conan", tags: ["meeting"])]
+        XCTAssertEqual(Completion.tags(for: "mee", recent: recent, project: "conan")?.completed, "meeting")
+    }
+
+    func testTagsSkipRepeatedPlusSigns() {
+        XCTAssertEqual(Completion.tags(for: "++mee", candidates: ["meeting"])?.completed, "++meeting")
+    }
 }

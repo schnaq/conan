@@ -9,41 +9,50 @@ public struct Completion: Equatable, Sendable {
     /// The not-yet-typed tail, shown as ghost text after the input.
     public let remainder: String
 
-    public init(completed: String, remainder: String) {
+    init(completed: String, remainder: String) {
         self.completed = completed
         self.remainder = remainder
     }
 
+    /// Project completion from session history: recent projects first, then all.
+    public static func project(for input: String, recent: [ProjectTags], all: [String]) -> Completion? {
+        project(for: input, candidates: projectCandidates(recent: recent, all: all))
+    }
+
+    /// Tag completion from session history, preferring tags used with `project`.
+    public static func tags(for input: String, recent: [ProjectTags], project: String) -> Completion? {
+        tags(for: input, candidates: tagCandidates(recent: recent, project: project))
+    }
+
     /// First candidate that strictly extends `input`.
-    public static func project(for input: String, candidates: [String]) -> Completion? {
-        guard let (candidate, remainder) = extend(input, candidates) else { return nil }
-        return Completion(completed: candidate, remainder: remainder)
+    static func project(for input: String, candidates: [String]) -> Completion? {
+        guard let match = extend(input, candidates) else { return nil }
+        return Completion(completed: match.candidate, remainder: match.remainder)
     }
 
     /// Completes the last tag token (caret assumed at the end), skipping tags
-    /// already in the field. A leading `+` on the token is kept.
-    public static func tags(for input: String, candidates: [String]) -> Completion? {
+    /// already in the field. Leading `+` signs on the token are kept.
+    static func tags(for input: String, candidates: [String]) -> Completion? {
         let tokenStart = input.lastIndex(where: Tags.isSeparator).map(input.index(after:)) ?? input.startIndex
-        var token = input[tokenStart...]
-        while token.hasPrefix("+") { token = token.dropFirst() }
+        let token = Tags.droppingPlus(input[tokenStart...])
         let present = Set(Tags.parse(String(input[..<tokenStart])).map { $0.lowercased() })
         let fresh = candidates.filter { !present.contains($0.lowercased()) }
-        guard let (candidate, remainder) = extend(String(token), fresh) else { return nil }
-        return Completion(completed: input[..<token.startIndex] + candidate, remainder: remainder)
+        guard let match = extend(String(token), fresh) else { return nil }
+        return Completion(completed: input[..<token.startIndex] + match.candidate, remainder: match.remainder)
     }
 
     /// Recently used projects first, then every known project.
-    public static func projectCandidates(recent: [ProjectTags], all: [String]) -> [String] {
+    static func projectCandidates(recent: [ProjectTags], all: [String]) -> [String] {
         unique(recent.map(\.project) + all)
     }
 
-    /// Recent tags, those used with `project` first.
-    public static func tagCandidates(recent: [ProjectTags], project: String) -> [String] {
-        let own = recent.filter { $0.project == project }.flatMap(\.tags)
+    /// Recent tags, those used with `project` (any casing) first.
+    static func tagCandidates(recent: [ProjectTags], project: String) -> [String] {
+        let own = recent.filter { $0.project.caseInsensitiveCompare(project) == .orderedSame }.flatMap(\.tags)
         return unique(own + recent.flatMap(\.tags))
     }
 
-    private static func extend(_ prefix: String, _ candidates: [String]) -> (String, String)? {
+    private static func extend(_ prefix: String, _ candidates: [String]) -> (candidate: String, remainder: String)? {
         guard !prefix.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               // Already a known name: no ghost, so the next Tab moves focus.
               !candidates.contains(where: { $0.caseInsensitiveCompare(prefix) == .orderedSame })

@@ -44,10 +44,7 @@ struct MenuBarContentView: View {
             }
 
             Divider()
-            HStack {
-                Spacer()
-                SettingsMenu()
-            }
+            SettingsMenu()
         }
         .padding(14)
         .frame(width: 320)

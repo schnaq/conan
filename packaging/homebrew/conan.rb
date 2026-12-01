@@ -6,8 +6,8 @@
 # package manager), but casks in a custom tap are namespaced — install with:
 #   brew install --cask schnaq/tap/conan
 cask "conan" do
-  version "0.4.1"
-  sha256 "221ff34c01cb937f26907acaa1915cc2dcc313251d8968b129185cd5c3378bc5"
+  version "1.0.0"
+  sha256 "d3896196a2647f25c05fd2058523c500523a990c9cae59cb746a2924a31c33ba"
 
   url "https://github.com/schnaq/conan/releases/download/v#{version}/Conan-#{version}.dmg"
   name "Conan"

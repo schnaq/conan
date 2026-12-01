@@ -118,22 +118,66 @@ final class QuickAddTests: XCTestCase {
         XCTAssertEqual(QuickAdd.plan("docs 5% 6%", main: main("acme"), sides: []), .invalid(.multiplePercents))
     }
 
+    // MARK: - plan: stopping
+
+    func testDashSideNameStopsThatSide() {
+        let docs = side("docs", 0.15)
+        let plan = QuickAdd.plan("-docs", main: main("acme"), sides: [docs, side("infra", 0.1)])
+        XCTAssertEqual(plan, .stopSide(id: docs.id, name: "docs"))
+    }
+
+    func testDashMainNameStopsAll() {
+        let plan = QuickAdd.plan("-acme", main: main("acme"), sides: [side("docs", 0.15)])
+        XCTAssertEqual(plan, .stopAll(main: "acme", sideCount: 1))
+    }
+
+    func testBareDashStopsAll() {
+        XCTAssertEqual(QuickAdd.plan("  - ", main: main("acme"), sides: []), .stopAll(main: "acme", sideCount: 0))
+    }
+
+    func testStopNameMayContainSpaces() {
+        let work = side("client work", 0.1)
+        XCTAssertEqual(QuickAdd.plan("- client work", main: main("acme"), sides: [work]),
+                       .stopSide(id: work.id, name: "client work"))
+    }
+
+    func testStoppingSomethingNotRunningIsInvalid() {
+        XCTAssertEqual(QuickAdd.plan("-foo", main: main("acme"), sides: []), .invalid(.notRunning("foo")))
+    }
+
+    func testStoppingWhileIdleIsInvalid() {
+        XCTAssertEqual(QuickAdd.plan("-", main: nil, sides: []), .invalid(.nothingToStop))
+        XCTAssertEqual(QuickAdd.plan("-acme", main: nil, sides: []), .invalid(.nothingToStop))
+    }
+
+    func testStopAllSummaryCountsSides() {
+        XCTAssertEqual(QuickAdd.stopAllSummary(main: "acme", sideCount: 0), "acme")
+        XCTAssertEqual(QuickAdd.stopAllSummary(main: "acme", sideCount: 1), "acme + 1 side project")
+        XCTAssertEqual(QuickAdd.stopAllSummary(main: "acme", sideCount: 2), "acme + 2 side projects")
+    }
+
     // MARK: - completion
 
     func testCompletesProjectWhileTypingTheName() {
-        let c = Completion.quickAdd(for: "web", recent: [], all: ["website"])
+        let c = Completion.quickAdd(for: "web", recent: [], all: ["website"], running: [])
         XCTAssertEqual(c, Completion(completed: "website", remainder: "site"))
     }
 
     func testCompletesTheTagBeingTyped() {
         let recent = [ProjectTags(project: "website", tags: ["design"])]
-        let c = Completion.quickAdd(for: "website +client +des", recent: recent, all: [])
+        let c = Completion.quickAdd(for: "website +client +des", recent: recent, all: [], running: [])
         XCTAssertEqual(c, Completion(completed: "website +client +design", remainder: "ign"))
     }
 
     func testNoProjectCompletionOnceTagsOrPercentFollow() {
-        XCTAssertNil(Completion.quickAdd(for: "+design web", recent: [], all: ["website"]))
-        XCTAssertNil(Completion.quickAdd(for: "15% web", recent: [], all: ["website"]))
+        XCTAssertNil(Completion.quickAdd(for: "+design web", recent: [], all: ["website"], running: []))
+        XCTAssertNil(Completion.quickAdd(for: "15% web", recent: [], all: ["website"], running: []))
+    }
+
+    func testCompletesOnlyRunningNamesAfterADash() {
+        let c = Completion.quickAdd(for: "-d", recent: [], all: ["design-system"], running: ["acme", "docs"])
+        XCTAssertEqual(c, Completion(completed: "-docs", remainder: "ocs"))
+        XCTAssertNil(Completion.quickAdd(for: "-", recent: [], all: [], running: ["docs"]))
     }
 }
 

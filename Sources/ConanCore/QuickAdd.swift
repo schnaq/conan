@@ -2,6 +2,7 @@ import Foundation
 
 /// One line typed into the quick-add bar: `project +tag +tag [NN%]`, in any
 /// order. A percentage makes it a side project. `percent` is a fraction.
+/// A line starting with `-` stops instead (see `QuickAdd.plan`).
 public struct QuickAddInput: Equatable, Sendable {
     public let project: String
     public let tags: [String]
@@ -19,6 +20,10 @@ public enum QuickAddProblem: Error, Equatable, Sendable {
     case sameAsMain
     /// Exactly this is already running.
     case alreadyTracking
+    /// `-name` for a project that isn't running.
+    case notRunning(String)
+    /// A stop line while nothing runs.
+    case nothingToStop
 }
 
 /// What pressing Return in the quick-add bar will do, given what is running.
@@ -28,6 +33,9 @@ public enum QuickAddAction: Equatable, Sendable {
     case switchMain(from: String, to: String, tags: [String], keptSides: Int, promotesSide: Bool)
     case addSide(name: String, percent: Double, tags: [String])
     case updateSide(id: UUID, name: String, fromPercent: Double, percent: Double, tags: [String])
+    case stopSide(id: UUID, name: String)
+    /// Stopping the main project stops everything (side projects need it).
+    case stopAll(main: String, sideCount: Int)
     case invalid(QuickAddProblem)
 }
 
@@ -61,7 +69,13 @@ public enum QuickAdd {
     }
 
     /// The action for `text` against the running session.
+    /// `-name` stops that project; a bare `-` (or the main project's name) stops all.
     public static func plan(_ text: String, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix(stopPrefix) {
+            let name = trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
+            return planStop(name, main: main, sides: sides)
+        }
         switch parse(text) {
         case .failure(let problem):
             return .invalid(problem)
@@ -71,6 +85,27 @@ public enum QuickAdd {
             }
             return planMain(input, main: main, sides: sides)
         }
+    }
+
+    /// "acme + 2 side projects" — what a stop-all ends, for previews and notifications.
+    public static func stopAllSummary(main: String, sideCount: Int) -> String {
+        switch sideCount {
+        case 0: return main
+        case 1: return "\(main) + 1 side project"
+        default: return "\(main) + \(sideCount) side projects"
+        }
+    }
+
+    /// Starts a line that stops a project instead of starting one.
+    static let stopPrefix = "-"
+
+    private static func planStop(_ name: String, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
+        guard let main else { return .invalid(.nothingToStop) }
+        if name.isEmpty || name == main.project {
+            return .stopAll(main: main.project, sideCount: sides.count)
+        }
+        guard let side = sides.first(where: { $0.name == name }) else { return .invalid(.notRunning(name)) }
+        return .stopSide(id: side.id, name: side.name)
     }
 
     private static func planMain(_ input: QuickAddInput, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
@@ -123,6 +158,10 @@ extension SessionStore {
             addSide(project: name, percent: percent, tags: tags)
         case let .updateSide(id, _, _, percent, tags):
             updateSide(id, percent: percent, tags: tags)
+        case let .stopSide(id, _):
+            stopSide(id)
+        case .stopAll:
+            stopAll()
         case .invalid:
             break
         }

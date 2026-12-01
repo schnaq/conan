@@ -29,6 +29,7 @@ struct SettingsMenu: View {
                 .disabled(!updater.canCheckForUpdates)
             Divider()
             Text("Quick add: \(QuickAddController.shortcutLabel) from any app")
+            Text("Stop all: \(QuickAddController.stopAllShortcutLabel) from any app")
             Text("Conan \(AppInfo.version)")
             Button("Quit Conan") { NSApplication.shared.terminate(nil) }
         } label: {

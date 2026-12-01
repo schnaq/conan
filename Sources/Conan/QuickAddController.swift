@@ -3,33 +3,59 @@ import Carbon.HIToolbox
 import SwiftUI
 import ConanCore
 
-/// Owns the global quick-add shortcut (⌃⌥⌘T) and the floating bar it opens.
+/// Owns the global shortcuts: ⌃⌥⌘T opens the quick-add bar, ⌃⌥⌘. stops
+/// everything at once.
 @MainActor
 final class QuickAddController: ObservableObject {
-    /// Shown in the settings menu so the shortcut is discoverable.
+    /// Shown in the settings menu so the shortcuts are discoverable.
     static let shortcutLabel = "⌃⌥⌘T"
-    private static let keyCode = kVK_ANSI_T
+    static let stopAllShortcutLabel = "⌃⌥⌘."
     private static let modifiers = controlKey | optionKey | cmdKey
     /// Where the bar's top edge sits, as a fraction of the screen height from the top.
     private static let topOffset: CGFloat = 0.22
 
-    /// Set when the shortcut couldn't be registered; the popover shows it.
+    /// Set when a shortcut couldn't be registered; the popover shows it.
     @Published private(set) var hotKeyError: String?
 
     private let store: SessionStore
     private let ticker: Ticker
-    private var hotKey: GlobalHotKey?
+    private var hotKeys: [GlobalHotKey] = []
     private lazy var panel = makePanel()
 
     init(store: SessionStore, ticker: Ticker) {
         self.store = store
         self.ticker = ticker
-        hotKey = GlobalHotKey(keyCode: Self.keyCode, modifiers: Self.modifiers) { [weak self] in
-            Task { @MainActor in self?.toggle() }
+        register(kVK_ANSI_T, label: Self.shortcutLabel) { $0.toggle() }
+        register(kVK_ANSI_Period, label: Self.stopAllShortcutLabel) { $0.stopAll() }
+    }
+
+    private func register(_ keyCode: Int, label: String, action: @escaping (QuickAddController) -> Void) {
+        let hotKey = GlobalHotKey(keyCode: keyCode, modifiers: Self.modifiers) { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                action(self)
+            }
         }
-        if hotKey == nil {
-            hotKeyError = "Quick add shortcut \(Self.shortcutLabel) is taken by another app."
+        guard let hotKey else {
+            let taken = "Shortcut \(label) is taken by another app."
+            hotKeyError = [hotKeyError, taken].compactMap { $0 }.joined(separator: " ")
+            return
         }
+        hotKeys.append(hotKey)
+    }
+
+    /// Stops everything right away and says what stopped, since there is no
+    /// preview. "Resume all" in the popover brings it back.
+    private func stopAll() {
+        store.reconcile()   // don't act on a session the terminal already stopped
+        guard let main = store.main else {
+            NSSound.beep()
+            return
+        }
+        let summary = QuickAdd.stopAllSummary(main: main.project, sideCount: store.sideProjects.count)
+        store.stopAll()
+        Notifier.requestAuthorization()
+        Notifier.notifyStopped(summary)
     }
 
     func toggle() {

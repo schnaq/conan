@@ -25,7 +25,9 @@ tracks lands in watson, so `watson report --day` keeps working as before.
 - **Quick add** from any app with **⌃⌥⌘T**: a floating bar lists what's running and takes
   one line — `website +design +client` starts (or switches) the main project, `docs 15%
   +writing` adds a side project (or updates a running one). It previews what Return will do
-  before it does it; Esc closes it.
+  before it does it; Esc closes it. `-docs` stops a side project, a bare `-` stops all.
+- **Stop all** from any app with **⌃⌥⌘.** — no preview, so a notification says what stopped;
+  "Resume all" in the popover brings it back.
 - A live **today** report (from `watson report --day --json`) shows committed time, broken
   down by project and tag. The in-progress session is written to watson when you stop it.
 

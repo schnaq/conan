@@ -24,9 +24,16 @@ public struct Completion: Equatable, Sendable {
         tags(for: input, candidates: tagCandidates(recent: recent, project: project))
     }
 
-    /// Completion for a quick-add line: the `+tag` being typed, or the project
-    /// while the line is still just the project name.
-    public static func quickAdd(for input: String, recent: [ProjectTags], all: [String]) -> Completion? {
+    /// Completion for a quick-add line: the `+tag` being typed, the project
+    /// while the line is still just the project name, or a `running` project
+    /// after the stop prefix `-`.
+    public static func quickAdd(for input: String, recent: [ProjectTags], all: [String],
+                                running: [String]) -> Completion? {
+        if input.hasPrefix(QuickAdd.stopPrefix) {
+            let name = String(input.dropFirst(QuickAdd.stopPrefix.count))
+            guard let match = project(for: name, candidates: running) else { return nil }
+            return Completion(completed: QuickAdd.stopPrefix + match.completed, remainder: match.remainder)
+        }
         let lastToken = input.split(whereSeparator: \.isWhitespace).last ?? ""
         let endsInToken = !(input.last?.isWhitespace ?? true)
         if endsInToken && lastToken.hasPrefix("+") {

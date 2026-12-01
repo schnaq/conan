@@ -23,4 +23,13 @@ public enum Notifier {
         )
         UNUserNotificationCenter.current().add(request)
     }
+
+    /// Confirms a stop-all from the global shortcut, which has no preview.
+    public static func notifyStopped(_ summary: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "Stopped \(summary)"
+        content.body = "Time is saved. Resume all from the menu bar to continue."
+        let request = UNNotificationRequest(identifier: "conan.stopped-all", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
 }

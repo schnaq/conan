@@ -73,7 +73,7 @@ struct QuickAddView: View {
 
     @ViewBuilder private var preview: some View {
         if text.trimmingCharacters(in: .whitespaces).isEmpty {
-            Text("Add 15% for a side project · Return applies · Esc closes")
+            Text("Add 15% for a side project · -name stops it · Return applies · Esc closes")
                 .foregroundStyle(.secondary)
         } else {
             let (icon, message, isValid) = Self.describe(action)
@@ -98,6 +98,10 @@ struct QuickAddView: View {
         case let .updateSide(_, name, fromPercent, percent, tags):
             return ("slider.horizontal.3",
                     "Update \(name): \(percentText(fromPercent)) → \(percentText(percent)) \(Tags.hashtags(tags))", true)
+        case let .stopSide(_, name):
+            return ("stop.fill", "Stop side project \(name) · its time is saved", true)
+        case let .stopAll(main, sideCount):
+            return ("stop.fill", "Stop all: \(QuickAdd.stopAllSummary(main: main, sideCount: sideCount)) · Resume brings them back", true)
         case let .invalid(problem):
             return ("exclamationmark.triangle", message(for: problem), false)
         }
@@ -111,6 +115,8 @@ struct QuickAddView: View {
         case .needsMain: return "Start a main project before adding a side project"
         case .sameAsMain: return "That's already the main project"
         case .alreadyTracking: return "Already tracking exactly this"
+        case let .notRunning(name): return "\(name) isn't running"
+        case .nothingToStop: return "Nothing to stop"
         }
     }
 
@@ -125,7 +131,8 @@ struct QuickAddView: View {
     // MARK: - Input
 
     private var completion: Completion? {
-        Completion.quickAdd(for: text, recent: store.recentCombos, all: store.projects)
+        Completion.quickAdd(for: text, recent: store.recentCombos, all: store.projects,
+                            running: [store.main?.project].compactMap { $0 } + store.sideProjects.map(\.name))
     }
 
     private func submit() {

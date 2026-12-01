@@ -22,12 +22,8 @@ tracks lands in watson, so `watson report --day` keeps working as before.
   running the frame is "taken", so a second terminal `watson start` is refused until you stop.
 - **Tags** set on a project (main or side) pass straight through to watson's frames and
   show up in the daily summary's per-tag breakdown.
-- **Quick add** from any app with **⌃⌥⌘T**: a floating bar lists what's running and takes
-  one line — `website +design +client` starts (or switches) the main project, `docs 15%
-  +writing` adds a side project (or updates a running one). It previews what Return will do
-  before it does it; Esc closes it. `-docs` stops a side project, a bare `-` stops all.
-- **Stop all** from any app with **⌃⌥⌘.** — no preview, so a notification says what stopped;
-  "Resume all" in the popover brings it back.
+- **Global shortcuts:** start, switch, add or stop projects from any app with **⌃⌥⌘T**,
+  or stop everything with **⌃⌥⌘.** (see [Keyboard shortcuts](#keyboard-shortcuts)).
 - A live **today** report (from `watson report --day --json`) shows committed time, broken
   down by project and tag. The in-progress session is written to watson when you stop it.
 
@@ -147,6 +143,50 @@ public key is in `Info.plist` as `SUPublicEDKey`.
 
 You can also `watson start`/`watson stop` from the terminal — Conan picks the change up
 automatically (instantly when you open the popover, otherwise within ~30 s).
+
+## Keyboard shortcuts
+
+Two global shortcuts work from any app, without opening the popover:
+
+| Shortcut | What it does |
+|---|---|
+| **⌃⌥⌘T** | Opens the **quick-add bar** (press again to close it) |
+| **⌃⌥⌘.** | **Stops everything** at once — main project and all side projects |
+
+Both use ⌃⌥⌘ (Control-Option-Command), which macOS assigns to nothing by default, so they
+don't collide with Spotlight, input-source switching, the emoji picker or screenshots. They
+need no Accessibility permission. If another app already holds one of them, the popover
+says so; the gear menu lists both.
+
+### Quick-add bar (⌃⌥⌘T)
+
+A floating bar opens near the top of the screen. It lists what's running (main project and
+side projects with their tags and live timers) and takes one line, in any order:
+
+| You type | What happens |
+|---|---|
+| `website +design +client` | Starts `website` with two tags — or **switches** to it if another main project runs (its time is saved; side projects keep running) |
+| `docs 15% +writing` | A percentage makes it a **side project**: adds `docs` at 15% — or **updates** `docs` if it already runs |
+| `-docs` | **Stops** the side project `docs` |
+| `-` (or `-` + the main project) | **Stops all** |
+
+- `+tag` adds a tag; use as many as you like. Everything that isn't a tag or `NN%` is the
+  project name, so names may contain spaces.
+- Under the input, a line **previews what Return will do** (e.g. *Switch acme → website ·
+  acme's time is saved · 2 sides keep running*). If the line can't be applied — a side
+  project while nothing runs, a side project named like the main project, a project that
+  isn't running, something already tracked exactly like this — the hint turns orange and
+  Return does nothing.
+- **Tab** completes the project or tag you're typing; after `-` it completes only running
+  projects. **Return** applies, **Esc** (or clicking elsewhere) closes without changes.
+- The same project with new tags starts a new frame; the time so far keeps the old tags.
+
+### Stop all (⌃⌥⌘.)
+
+Stops the main project and every side project immediately — there is no preview, so a
+notification confirms what stopped. **Resume all** in the popover restarts the same setup.
+With nothing running it just beeps. The first use asks for notification permission if the
+idle reminder hasn't already.
 
 ## Settings
 

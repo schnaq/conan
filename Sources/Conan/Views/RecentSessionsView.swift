@@ -22,7 +22,7 @@ struct RecentSessionsView: View {
                         rowLabel(
                             icon: "arrow.counterclockwise",
                             title: setup.mainProject,
-                            detail: resumeDetail(setup)
+                            detail: setup.resumeSummary
                         )
                     }
                 }
@@ -31,7 +31,7 @@ struct RecentSessionsView: View {
                         rowLabel(
                             icon: "play.fill",
                             title: combo.project,
-                            detail: combo.tags.map { "#\($0)" }.joined(separator: " ")
+                            detail: Tags.hashtags(combo.tags)
                         )
                     }
                 }
@@ -39,12 +39,8 @@ struct RecentSessionsView: View {
         }
     }
 
-    /// Recent variants, minus the one the resume row already covers (a resume
-    /// with sides differs from starting that project alone, so both stay).
     private var combos: [ProjectTags] {
-        guard let setup = store.lastSetup, setup.sides.isEmpty else { return store.recentCombos }
-        let resumed = ProjectTags(project: setup.mainProject, tags: setup.mainTags.sorted())
-        return store.recentCombos.filter { $0.id != resumed.id }
+        RecentCombos.excludingResumed(store.recentCombos, setup: store.lastSetup)
     }
 
     private func rowLabel(icon: String, title: String, detail: String) -> some View {
@@ -74,7 +70,7 @@ struct RecentSessionsView: View {
                 if !olderCombos.isEmpty {
                     Section("Recent") {
                         ForEach(Array(olderCombos)) { combo in
-                            Button(combo.display) { start(combo) }
+                            Button(combo.hashtagDisplay) { start(combo) }
                         }
                     }
                 }
@@ -91,14 +87,6 @@ struct RecentSessionsView: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
         }
-    }
-
-    private func resumeDetail(_ setup: SessionSetup) -> String {
-        let sides = setup.sides.count
-        let tags = setup.mainTags.map { "#\($0)" }.joined(separator: " ")
-        let sidesText = sides == 0 ? "" : "+ \(sides) side\(sides == 1 ? "" : "s")"
-        let detail = [tags, sidesText].filter { !$0.isEmpty }.joined(separator: " ")
-        return detail.isEmpty ? "Resume last session" : "Resume · \(detail)"
     }
 
     private func start(_ combo: ProjectTags) {

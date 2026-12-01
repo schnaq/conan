@@ -7,10 +7,7 @@ import ConanCore
 struct SideProjectsView: View {
     @EnvironmentObject private var store: SessionStore
     @EnvironmentObject private var ticker: Ticker
-    @State private var isAdding = false
-    @State private var newName = ""
-    @State private var newPercent = 10.0
-    @State private var newTags = ""
+    @Binding var draft: TrackDraft
     @FocusState private var isNameFocused: Bool
 
     var body: some View {
@@ -22,10 +19,10 @@ struct SideProjectsView: View {
                 row(side)
             }
 
-            if isAdding {
+            if draft.isAddingSide {
                 addForm
             } else {
-                HoverRow(action: { isAdding = true }) {
+                HoverRow(action: { draft.isAddingSide = true }) {
                     Text("Add side project")
                     Spacer()
                     Image(systemName: "plus")
@@ -45,12 +42,13 @@ struct SideProjectsView: View {
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
+                        .fixedSize()
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
                 }
                 if !side.tags.isEmpty {
-                    Text(side.tags.map { "#\($0)" }.joined(separator: " "))
+                    Text(Tags.hashtags(side.tags))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -60,6 +58,7 @@ struct SideProjectsView: View {
             Text(TimeFormat.clockSeconds(store.sideAccrued(side, asOf: ticker.now)))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
+                .fixedSize()
             Button { store.stopSide(side.id) } label: {
                 Image(systemName: "stop.fill")
                     .frame(width: 22, height: 22, alignment: .trailing)
@@ -68,25 +67,23 @@ struct SideProjectsView: View {
             .buttonStyle(.borderless)
             .help("Stop \(side.name)")
         }
-        .frame(minHeight: HoverRow<EmptyView>.minContentHeight)
-        .padding(.vertical, 4)
-        .padding(.horizontal, HoverRow<EmptyView>.horizontalPadding)
+        .rowChrome()
     }
 
     private var addForm: some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
-                TextField("Project", text: $newName)
+                TextField("Project", text: $draft.sideName)
                     .focused($isNameFocused)
                     .onAppear { isNameFocused = true }
                     .onSubmit(add)
                 percentField
             }
             HStack(spacing: 6) {
-                TextField("Tags", text: $newTags)
+                TextField("Tags (optional)", text: $draft.sideTags)
                     .onSubmit(add)
-                    .help("Optional, space-separated")
-                Button("Cancel") { isAdding = false }
+                    .help("Space-separated")
+                Button("Cancel") { draft.isAddingSide = false }
                     .keyboardShortcut(.cancelAction)
                 Button("Add", action: add)
                     .disabled(trimmedName.isEmpty)
@@ -98,24 +95,28 @@ struct SideProjectsView: View {
 
     private var percentField: some View {
         HStack(spacing: 2) {
-            TextField("", value: $newPercent, format: .number)
+            TextField("", value: $draft.sidePercent, format: .number)
                 .frame(width: 34)
                 .multilineTextAlignment(.trailing)
             Text("%").foregroundStyle(.secondary)
-            Stepper("", value: $newPercent, in: 1...100, step: 5)
+            Stepper("", value: $draft.sidePercent, in: 1...100, step: 5)
                 .labelsHidden()
         }
     }
 
     private var trimmedName: String {
-        newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft.sideName.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func add() {
-        guard !trimmedName.isEmpty, newPercent > 0 else { return }
-        store.addSide(project: trimmedName, percent: newPercent / 100.0, tags: Tags.parse(newTags))
-        newName = ""
-        newTags = ""
-        isAdding = false
+        guard !trimmedName.isEmpty, draft.sidePercent > 0 else { return }
+        store.addSide(
+            project: trimmedName,
+            percent: draft.sidePercent / 100.0,
+            tags: Tags.parse(draft.sideTags)
+        )
+        draft.sideName = ""
+        draft.sideTags = ""
+        draft.isAddingSide = false
     }
 }

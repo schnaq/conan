@@ -3,11 +3,10 @@ import ConanCore
 
 /// The timer card: start the main project (with optional tags) when idle;
 /// shows its name, tags and live elapsed time while running.
-struct MainSectionView: View {
+struct TimerCardView: View {
     @EnvironmentObject private var store: SessionStore
     @EnvironmentObject private var ticker: Ticker
-    @State private var projectInput = ""
-    @State private var tagsInput = ""
+    @Binding var draft: TrackDraft
 
     var body: some View {
         VStack(spacing: 8) {
@@ -20,10 +19,12 @@ struct MainSectionView: View {
         .frame(maxWidth: .infinity)
         .padding(12)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-        // A session can also start from a recent row; don't keep stale input around.
-        .onChange(of: store.isRunning) { _ in
-            projectInput = ""
-            tagsInput = ""
+        // A session can also start from a recent row or the terminal; once one
+        // runs, the typed project is stale.
+        .onChange(of: store.isRunning) { isRunning in
+            guard isRunning else { return }
+            draft.project = ""
+            draft.tags = ""
         }
     }
 
@@ -34,7 +35,7 @@ struct MainSectionView: View {
                 .font(.headline)
                 .lineLimit(1)
             if !main.tags.isEmpty {
-                Text(main.tags.map { "#\($0)" }.joined(separator: " "))
+                Text(Tags.hashtags(main.tags))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -44,7 +45,7 @@ struct MainSectionView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            timer(store.mainElapsed(asOf: ticker.now))
+            timerLabel(store.mainElapsed(asOf: ticker.now))
         }
         Button(action: store.stopAll) {
             Text("Stop all").frame(maxWidth: .infinity)
@@ -58,15 +59,15 @@ struct MainSectionView: View {
             Text("Not tracking")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            timer(0)
+            timerLabel(0)
                 .foregroundStyle(.secondary)
         }
         HStack(spacing: 6) {
-            TextField("Project", text: $projectInput)
+            TextField("Project", text: $draft.project)
                 .onSubmit(start)
-            TextField("Tags", text: $tagsInput)
+            TextField("Tags (optional)", text: $draft.tags)
                 .onSubmit(start)
-                .help("Optional, space-separated")
+                .help("Space-separated")
         }
         .textFieldStyle(.roundedBorder)
         Button(action: start) {
@@ -77,7 +78,7 @@ struct MainSectionView: View {
         .disabled(trimmed.isEmpty)
     }
 
-    private func timer(_ elapsed: TimeInterval) -> some View {
+    private func timerLabel(_ elapsed: TimeInterval) -> some View {
         Text(TimeFormat.clockSeconds(elapsed))
             .font(.system(size: 34, weight: .medium))
             .monospacedDigit()
@@ -85,11 +86,11 @@ struct MainSectionView: View {
     }
 
     private var trimmed: String {
-        projectInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft.project.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func start() {
         guard !trimmed.isEmpty else { return }
-        store.startMain(project: trimmed, tags: Tags.parse(tagsInput))
+        store.startMain(project: trimmed, tags: Tags.parse(draft.tags))
     }
 }

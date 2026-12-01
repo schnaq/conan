@@ -47,7 +47,7 @@ struct SettingsMenu: View {
     }
 
     private var macropadTitle: String {
-        guard macropadEnabled else { return "MacroPad" }
-        return macropad.status == .connected ? "MacroPad (connected)" : "MacroPad (searching…)"
+        guard macropadEnabled else { return "Connect MacroPad" }
+        return macropad.status == .connected ? "Connect MacroPad (connected)" : "Connect MacroPad (searching…)"
     }
 }

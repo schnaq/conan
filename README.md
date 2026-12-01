@@ -154,7 +154,7 @@ In the popover footer:
   (requested when you enable it).
 - **Automatically check for updates** — Conan checks GitHub for newer releases (via Sparkle)
   and offers to install them. Use **Check for Updates…** for a manual check.
-- **MacroPad** — off by default. Turn it on to drive Conan from an
+- **Connect MacroPad** — off by default. Turn it on to drive Conan from an
   [Adafruit MacroPad RP2040](https://www.adafruit.com/product/5128) running the schnaqqi firmware
   from [`schnaq/macropad`](https://github.com/schnaq/macropad) (see below). While off, Conan opens
   no serial port and looks for no device.

@@ -22,6 +22,10 @@ tracks lands in watson, so `watson report --day` keeps working as before.
   running the frame is "taken", so a second terminal `watson start` is refused until you stop.
 - **Tags** set on a project (main or side) pass straight through to watson's frames and
   show up in the daily summary's per-tag breakdown.
+- **Quick add** from any app with **⌃⌥⌘T**: a floating bar lists what's running and takes
+  one line — `website +design +client` starts (or switches) the main project, `docs 15%
+  +writing` adds a side project (or updates a running one). It previews what Return will do
+  before it does it; Esc closes it.
 - A live **today** report (from `watson report --day --json`) shows committed time, broken
   down by project and tag. The in-progress session is written to watson when you stop it.
 

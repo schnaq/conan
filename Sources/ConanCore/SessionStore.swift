@@ -135,10 +135,18 @@ public final class SessionStore: ObservableObject {
     /// Change a running side project's percentage: close the current interval at
     /// the old percent, reopen at the new one.
     public func setPercent(_ id: UUID, percent: Double) {
+        guard let side = sideProjects.first(where: { $0.id == id }) else { return }
+        updateSide(id, percent: percent, tags: side.tags)
+    }
+
+    /// Change a running side project's percentage and tags: close the current
+    /// interval with the old values, reopen with the new ones in the same place.
+    public func updateSide(_ id: UUID, percent: Double, tags: [String]) {
         guard percent > 0, let index = sideProjects.firstIndex(where: { $0.id == id }) else { return }
         let now = clock()
         let closing = sideProjects[index]
         sideProjects[index].percent = percent
+        sideProjects[index].tags = tags
         sideProjects[index].intervalStart = now
         persist()
         run(Accrual.flushCommands(main: nil, sides: [closing], at: now))

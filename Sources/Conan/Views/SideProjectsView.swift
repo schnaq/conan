@@ -1,73 +1,105 @@
 import SwiftUI
 import ConanCore
 
-/// Add side projects at a percentage (with optional tags) and stop them
-/// individually. Each shows its live accrued time, percentage, and tags.
+/// Side projects of the running session: each shows its percentage, live
+/// accrued time and tags and can be stopped individually; "Add side project"
+/// expands into the form for a new one.
 struct SideProjectsView: View {
     @EnvironmentObject private var store: SessionStore
     @EnvironmentObject private var ticker: Ticker
+    @State private var isAdding = false
     @State private var newName = ""
     @State private var newPercent = 10.0
     @State private var newTags = ""
+    @FocusState private var isNameFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
             SectionHeader("Side projects")
+                .padding(.bottom, 2)
 
             ForEach(store.sideProjects) { side in
                 row(side)
             }
 
-            VStack(spacing: 6) {
-                HStack(spacing: 6) {
-                    TextField("project", text: $newName)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit(add)
-                    percentField
-                    Button("Add", action: add)
-                        .disabled(trimmedName.isEmpty)
+            if isAdding {
+                addForm
+            } else {
+                HoverRow(action: { isAdding = true }) {
+                    Text("Add side project")
+                    Spacer()
+                    Image(systemName: "plus")
+                        .font(.caption)
                 }
-                TextField("tags (optional)", text: $newTags)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.caption)
-                    .onSubmit(add)
+                .foregroundStyle(.secondary)
             }
         }
     }
 
     private func row(_ side: SideProject) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(side.name)
-                Text(subtitle(side))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Text(side.name).lineLimit(1)
+                    Text("\(Int((side.percent * 100).rounded()))%")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+                }
+                if !side.tags.isEmpty {
+                    Text(side.tags.map { "#\($0)" }.joined(separator: " "))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             Spacer()
+            Text(TimeFormat.clockSeconds(store.sideAccrued(side, asOf: ticker.now)))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
             Button { store.stopSide(side.id) } label: {
-                Image(systemName: "stop.circle.fill")
+                Image(systemName: "stop.fill")
+                    .frame(width: 22, height: 22, alignment: .trailing)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .foregroundStyle(.red)
+            .help("Stop \(side.name)")
         }
+        .frame(minHeight: HoverRow<EmptyView>.minContentHeight)
+        .padding(.vertical, 4)
+        .padding(.horizontal, HoverRow<EmptyView>.horizontalPadding)
     }
 
-    private func subtitle(_ side: SideProject) -> String {
-        let pct = Int((side.percent * 100).rounded())
-        let time = TimeFormat.clock(store.sideAccrued(side, asOf: ticker.now))
-        var line = "\(pct)%  ·  \(time)"
-        if !side.tags.isEmpty {
-            line += "  ·  " + side.tags.map { "#\($0)" }.joined(separator: " ")
+    private var addForm: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                TextField("Project", text: $newName)
+                    .focused($isNameFocused)
+                    .onAppear { isNameFocused = true }
+                    .onSubmit(add)
+                percentField
+            }
+            HStack(spacing: 6) {
+                TextField("Tags", text: $newTags)
+                    .onSubmit(add)
+                    .help("Optional, space-separated")
+                Button("Cancel") { isAdding = false }
+                    .keyboardShortcut(.cancelAction)
+                Button("Add", action: add)
+                    .disabled(trimmedName.isEmpty)
+            }
         }
-        return line
+        .textFieldStyle(.roundedBorder)
+        .padding(.top, 4)
     }
 
     private var percentField: some View {
         HStack(spacing: 2) {
             TextField("", value: $newPercent, format: .number)
                 .frame(width: 34)
-                .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
             Text("%").foregroundStyle(.secondary)
             Stepper("", value: $newPercent, in: 1...100, step: 5)
@@ -84,5 +116,6 @@ struct SideProjectsView: View {
         store.addSide(project: trimmedName, percent: newPercent / 100.0, tags: Tags.parse(newTags))
         newName = ""
         newTags = ""
+        isAdding = false
     }
 }

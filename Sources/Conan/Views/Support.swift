@@ -18,10 +18,37 @@ struct SectionHeader: View {
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
-        Text(title.uppercased())
-            .font(.caption2.weight(.semibold))
+        Text(title)
+            .font(.caption)
             .foregroundStyle(.secondary)
-            .tracking(0.5)
+    }
+}
+
+/// A full-width clickable row that highlights on hover, like a menu item.
+struct HoverRow<Content: View>: View {
+    static var horizontalPadding: CGFloat { 6 }
+    /// Height of a two-line row, so one-line rows keep the same rhythm.
+    static var minContentHeight: CGFloat { 29 }
+
+    let action: () -> Void
+    @ViewBuilder let content: Content
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) { content }
+                .frame(minHeight: Self.minContentHeight)
+                .padding(.vertical, 4)
+                .padding(.horizontal, Self.horizontalPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    Color.primary.opacity(isHovered ? 0.07 : 0),
+                    in: RoundedRectangle(cornerRadius: 6)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 }
 

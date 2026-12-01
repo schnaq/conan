@@ -1,91 +1,30 @@
 import SwiftUI
-import AppKit
 import ConanCore
-import ConanMacropad
 
-/// Root of the menu-bar popover.
+/// Root of the menu-bar popover: a Track tab (timer first) and a Report tab,
+/// with the settings tucked behind the gear.
 struct MenuBarContentView: View {
     @EnvironmentObject private var store: SessionStore
-    @EnvironmentObject private var updater: UpdaterController
-    @EnvironmentObject private var macropad: MacropadBridge
-    @State private var launchAtLogin = false
-    @State private var reportRange: ReportRange = .today
-    @AppStorage(SessionStore.remindWhenIdleDefaultsKey) private var remindWhenIdle = false
-    @AppStorage(SessionStore.hideMenuBarClockDefaultsKey) private var hideClock = false
-    @AppStorage(MacropadBridge.enabledDefaultsKey) private var macropadEnabled = false
+    @State private var tab: PopoverTab = .track
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Conan").font(.headline)
-                Spacer()
-                Text("time tracker").font(.caption).foregroundStyle(.secondary)
-            }
+            header
 
             if !store.watsonAvailable {
                 watsonMissing
+            } else if tab == .track {
+                TrackView(tab: $tab)
             } else {
-                MainSectionView()
-                if store.isRunning {
-                    Divider()
-                    SideProjectsView()
-                }
-                Divider()
-                Picker("", selection: $reportRange) {
-                    Text("Today").tag(ReportRange.today)
-                    Text("Week").tag(ReportRange.week)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                if reportRange == .today {
-                    ReportView()
-                } else {
-                    WeekReportView()
-                }
+                ReportTabView()
             }
 
             if let error = store.lastError {
                 Text(error)
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.red)
                     .lineLimit(2)
             }
-
-            Divider()
-            VStack(alignment: .leading, spacing: 6) {
-                Toggle("Start at login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { newValue in
-                        _ = try? LoginItem.setEnabled(newValue)
-                        launchAtLogin = LoginItem.isEnabled
-                    }
-                Toggle("Remind me when I'm not tracking", isOn: $remindWhenIdle)
-                    .onChange(of: remindWhenIdle) { enabled in
-                        if enabled { Notifier.requestAuthorization() }
-                    }
-                Toggle("Hide timer in menu bar", isOn: $hideClock)
-                Toggle("Automatically check for updates", isOn: updater.automaticChecksBinding)
-                HStack {
-                    Toggle("MacroPad", isOn: $macropadEnabled)
-                        .onChange(of: macropadEnabled) { macropad.setEnabled($0) }
-                    if macropadEnabled {
-                        Text(macropad.status == .connected ? "connected" : "searching…")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                HStack(spacing: 10) {
-                    Text(AppInfo.version)
-                        .foregroundStyle(.secondary)
-                    Button("Check for Updates…") { updater.checkForUpdates() }
-                        .buttonStyle(.borderless)
-                        .disabled(!updater.canCheckForUpdates)
-                    Spacer()
-                    Button("Quit") { NSApplication.shared.terminate(nil) }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .toggleStyle(.checkbox)
-            .font(.caption)
         }
         .padding(14)
         .frame(width: 320)
@@ -93,13 +32,20 @@ struct MenuBarContentView: View {
             store.reconcile()   // reflect a terminal `watson start`/`stop` right away
             store.refreshProjects()
             store.refreshReport()
-            launchAtLogin = LoginItem.isEnabled
-            if remindWhenIdle { Notifier.requestAuthorization() }
         }
     }
 
-    private enum ReportRange {
-        case today, week
+    private var header: some View {
+        Picker("", selection: $tab) {
+            Text("Track").tag(PopoverTab.track)
+            Text("Report").tag(PopoverTab.report)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .disabled(!store.watsonAvailable)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .trailing) { SettingsMenu() }
     }
 
     private var watsonMissing: some View {
@@ -111,4 +57,8 @@ struct MenuBarContentView: View {
                 .foregroundStyle(.secondary)
         }
     }
+}
+
+enum PopoverTab {
+    case track, report
 }

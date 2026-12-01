@@ -15,8 +15,12 @@ struct CompletingTextField: View {
     @FocusState private var isFocused: Bool
     @State private var tabAcceptor = TabAcceptor()
 
-    /// Horizontal text inset of a `.roundedBorder` field.
-    private static let textInset: CGFloat = 4
+    /// Where the caret sat for a given text, measured from the field's leading edge.
+    @State private var caret: (text: String, x: CGFloat)?
+
+    /// Approximate text inset of a `.roundedBorder` field, used until the real
+    /// caret position is known. It differs between macOS versions.
+    private static let fallbackTextInset: CGFloat = 4
 
     var body: some View {
         TextField(placeholder, text: $text)
@@ -30,7 +34,19 @@ struct CompletingTextField: View {
             }
             .onDisappear { tabAcceptor.remove() }
             .onChange(of: completion) { tabAcceptor.update(completion: $0, isFocused: isFocused) }
-            .onChange(of: isFocused) { tabAcceptor.update(completion: completion, isFocused: $0) }
+            .onChange(of: isFocused) {
+                tabAcceptor.update(completion: completion, isFocused: $0)
+                measureCaret()
+            }
+            .onChange(of: text) { _ in measureCaret() }
+    }
+
+    /// Reads the caret position once the field editor has laid out `text`.
+    private func measureCaret() {
+        DispatchQueue.main.async {
+            guard let x = CaretLocator.caretX(forText: text) else { return }
+            caret = (text, x)
+        }
     }
 
     @ViewBuilder private var ghost: some View {
@@ -38,17 +54,46 @@ struct CompletingTextField: View {
             // Only draw (and let Tab accept) while the whole suggestion fits;
             // a scrolled field would misplace it.
             ViewThatFits(in: .horizontal) {
-                (Text(text).foregroundColor(.clear) + Text(completion.remainder).foregroundColor(.secondary))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, Self.textInset)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 0) {
+                    if let caret, caret.text == text {
+                        Color.clear.frame(width: caret.x, height: 1)
+                    } else {
+                        Text(text).foregroundColor(.clear)
+                            .padding(.leading, Self.fallbackTextInset)
+                    }
+                    Text(completion.remainder).foregroundColor(.secondary)
+                }
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.trailing, Self.fallbackTextInset)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear
                     .onAppear { tabAcceptor.isGhostHidden = true }
                     .onDisappear { tabAcceptor.isGhostHidden = false }
             }
             .allowsHitTesting(false)
         }
+    }
+}
+
+/// Finds where the focused text field draws its caret, so the ghost text can
+/// start exactly there instead of guessing the field's text inset.
+private enum CaretLocator {
+    /// The end-of-text caret's x in the focused field's coordinates, or nil
+    /// while no text field showing `text` is being edited.
+    static func caretX(forText text: String) -> CGFloat? {
+        for window in NSApp.windows {
+            guard let editor = window.firstResponder as? NSTextView,
+                  let field = editor.delegate as? NSTextField,
+                  editor.string == text
+            else { continue }
+            let end = NSRange(location: (text as NSString).length, length: 0)
+            let onScreen = editor.firstRect(forCharacterRange: end, actualRange: nil)
+            let inField = field.convert(window.convertFromScreen(onScreen), from: nil)
+            // SwiftUI lays the field out by its alignment rect.
+            return inField.minX - field.alignmentRectInsets.left
+        }
+        return nil
     }
 }
 

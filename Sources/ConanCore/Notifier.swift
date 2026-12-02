@@ -6,8 +6,12 @@ import UserNotifications
 public enum Notifier {
     /// Ask for permission to show notifications. Idempotent — the system only
     /// prompts the first time. Call when the user opts in.
-    public static func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    /// `onGranted` runs once permission is granted, so a notification posted
+    /// from it isn't dropped while the first prompt is still open.
+    public static func requestAuthorization(onGranted: (@Sendable () -> Void)? = nil) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            if granted { onGranted?() }
+        }
     }
 
     /// Fire the "not tracking" reminder immediately.
@@ -21,6 +25,15 @@ public enum Notifier {
             content: content,
             trigger: nil
         )
+        UNUserNotificationCenter.current().add(request)
+    }
+
+    /// Confirms a stop-all from the global shortcut, which has no preview.
+    public static func notifyStopped(_ summary: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "Stopped \(summary)"
+        content.body = "Time is saved. Resume all from the menu bar to continue."
+        let request = UNNotificationRequest(identifier: "conan.stopped-all", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
 }

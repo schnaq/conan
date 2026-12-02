@@ -1,0 +1,101 @@
+import AppKit
+import SwiftUI
+import ConanCore
+
+/// What the global shortcuts do: open the quick-add bar, or stop everything
+/// at once. `ShortcutCenter` decides which keys trigger them.
+@MainActor
+final class QuickAddController: ObservableObject {
+    /// Where the bar's top edge sits, as a fraction of the screen height from the top.
+    private static let topOffset: CGFloat = 0.22
+
+    private let store: SessionStore
+    private let ticker: Ticker
+    private lazy var panel = makePanel()
+
+    init(store: SessionStore, ticker: Ticker) {
+        self.store = store
+        self.ticker = ticker
+    }
+
+    /// Stops everything right away and says what stopped, since there is no
+    /// preview. "Resume all" in the popover brings it back.
+    func stopAll() {
+        store.reconcile()   // don't act on a session the terminal already stopped
+        guard let main = store.main else {
+            NSSound.beep()
+            return
+        }
+        let summary = QuickAdd.stopAllSummary(main: main.project, sideCount: store.sideProjects.count)
+        store.stopAll()
+        Notifier.requestAuthorization {
+            Task { @MainActor in Notifier.notifyStopped(summary) }
+        }
+    }
+
+    func toggle() {
+        panel.isVisible ? close() : show()
+    }
+
+    private func show() {
+        store.reconcile()        // reflect a terminal `watson start`/`stop`
+        store.refreshProjects()  // fresh completions
+        let root = QuickAddView(onDone: { [weak self] in self?.close() })
+            .environmentObject(store)
+            .environmentObject(ticker)
+        panel.contentView = NSHostingView(rootView: root)
+        position(panel)
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func close() {
+        panel.orderOut(nil)
+        panel.contentView = nil  // the next open starts with an empty line
+    }
+
+    private func position(_ panel: NSPanel) {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main,
+              let content = panel.contentView
+        else { return }
+        let size = content.fittingSize
+        let visible = screen.visibleFrame
+        let top = visible.maxY - visible.height * Self.topOffset
+        panel.setFrame(CGRect(x: visible.midX - size.width / 2, y: top - size.height,
+                              width: size.width, height: size.height), display: true)
+    }
+
+    private func makePanel() -> QuickAddPanel {
+        let panel = QuickAddPanel()
+        panel.onDismiss = { [weak self] in self?.close() }
+        return panel
+    }
+}
+
+/// A borderless floating panel that takes keyboard input without activating
+/// the app (like Spotlight), and goes away when it loses focus or on Esc.
+final class QuickAddPanel: NSPanel {
+    var onDismiss: (() -> Void)?
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                   backing: .buffered, defer: true)
+        isFloatingPanel = true
+        level = .floating
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = true
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    }
+
+    override var canBecomeKey: Bool { true }
+
+    override func cancelOperation(_ sender: Any?) { onDismiss?() }
+
+    override func resignKey() {
+        super.resignKey()
+        onDismiss?()
+    }
+}

@@ -24,6 +24,28 @@ public struct Completion: Equatable, Sendable {
         tags(for: input, candidates: tagCandidates(recent: recent, project: project))
     }
 
+    /// Completion for a quick-add line: the `+tag` or `#tag` being typed, the project
+    /// while the line is still just the project name, or a `running` project
+    /// after the stop prefix `-`.
+    public static func quickAdd(for input: String, recent: [ProjectTags], all: [String],
+                                running: [String]) -> Completion? {
+        if input.hasPrefix(QuickAdd.stopPrefix) {
+            let afterPrefix = input.dropFirst(QuickAdd.stopPrefix.count)
+            let name = afterPrefix.drop(while: \.isWhitespace)   // "- docs" works like "-docs"
+            guard let match = project(for: String(name), candidates: running) else { return nil }
+            let typedPrefix = input[..<name.startIndex]
+            return Completion(completed: typedPrefix + match.completed, remainder: match.remainder)
+        }
+        let lastToken = input.split(whereSeparator: \.isWhitespace).last ?? ""
+        let endsInToken = !(input.last?.isWhitespace ?? true)
+        if endsInToken, let first = lastToken.first, Tags.isTagPrefix(first) {
+            let project = (try? QuickAdd.parse(input).get())?.project ?? ""
+            return tags(for: input, recent: recent, project: project)
+        }
+        guard !input.contains(where: Tags.isTagPrefix), !input.contains("%") else { return nil }
+        return project(for: input, recent: recent, all: all)
+    }
+
     /// First candidate that strictly extends `input`.
     static func project(for input: String, candidates: [String]) -> Completion? {
         guard let match = extend(input, candidates) else { return nil }

@@ -5,6 +5,7 @@ import ConanCore
 /// with the settings tucked behind the gear.
 struct MenuBarContentView: View {
     @EnvironmentObject private var store: SessionStore
+    @EnvironmentObject private var shortcuts: ShortcutCenter
     @State private var tab: PopoverTab = .track
     @State private var draft = TrackDraft()
     @State private var reportRange: ReportRange = .today
@@ -24,7 +25,7 @@ struct MenuBarContentView: View {
             content
                 .frame(maxHeight: .infinity, alignment: .top)
 
-            ForEach([store.lastError, settingsError].compactMap { $0 }, id: \.self) { error in
+            ForEach([store.lastError, settingsError, shortcuts.registrationError].compactMap { $0 }, id: \.self) { error in
                 Text(error)
                     .font(.caption)
                     .foregroundStyle(.red)

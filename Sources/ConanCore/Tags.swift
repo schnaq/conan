@@ -3,7 +3,7 @@ import Foundation
 /// Parse free-text tag input into clean watson tags.
 public enum Tags {
     /// Splits on spaces, commas, tabs, and newlines; strips a leading `+`
-    /// (watson style); trims, drops empties, and de-duplicates while preserving
+    /// (watson style) or `#` (how Conan shows tags); trims, drops empties, and de-duplicates while preserving
     /// order. "+meeting, review review" → ["meeting", "review"].
     public static func parse(_ input: String) -> [String] {
         var seen = Set<String>()
@@ -22,9 +22,14 @@ public enum Tags {
         tags.map { "#\($0)" }.joined(separator: " ")
     }
 
-    /// A token without its leading watson-style `+` signs.
+    /// A token without its leading `+` (watson style) or `#` signs.
     static func droppingPlus(_ token: Substring) -> Substring {
-        token.drop(while: { $0 == "+" })
+        token.drop(while: isTagPrefix)
+    }
+
+    /// `+review` and `#review` both mean the tag "review".
+    public static func isTagPrefix(_ c: Character) -> Bool {
+        c == "+" || c == "#"
     }
 
     /// Characters that separate tags in free-text input.

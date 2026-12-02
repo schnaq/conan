@@ -10,6 +10,7 @@ import ConanMacropad
 struct SettingsMenu: View {
     @EnvironmentObject private var updater: UpdaterController
     @EnvironmentObject private var macropad: MacropadBridge
+    @EnvironmentObject private var shortcuts: ShortcutCenter
     /// A failed settings change, shown by the popover (the gear has no room).
     @Binding var error: String?
     @State private var launchAtLogin = false
@@ -28,8 +29,10 @@ struct SettingsMenu: View {
             Button("Check for Updates…") { updater.checkForUpdates() }
                 .disabled(!updater.canCheckForUpdates)
             Divider()
-            Text("Quick add: \(QuickAddController.shortcutLabel) from any app")
-            Text("Stop all: \(QuickAddController.stopAllShortcutLabel) from any app")
+            Text("Quick add: \(shortcuts.label(for: .quickAdd) ?? "off")")
+            Text("Stop all: \(shortcuts.label(for: .stopAll) ?? "off")")
+            Button("Keyboard Shortcuts…") { shortcuts.showSettings() }
+            Divider()
             Text("Conan \(AppInfo.version)")
             Button("Quit Conan") { NSApplication.shared.terminate(nil) }
         } label: {

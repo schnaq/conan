@@ -1,52 +1,26 @@
 import AppKit
-import Carbon.HIToolbox
 import SwiftUI
 import ConanCore
 
-/// Owns the global shortcuts: ⌃⌥⌘T opens the quick-add bar, ⌃⌥⌘. stops
-/// everything at once.
+/// What the global shortcuts do: open the quick-add bar, or stop everything
+/// at once. `ShortcutCenter` decides which keys trigger them.
 @MainActor
 final class QuickAddController: ObservableObject {
-    /// Shown in the settings menu so the shortcuts are discoverable.
-    static let shortcutLabel = "⌃⌥⌘T"
-    static let stopAllShortcutLabel = "⌃⌥⌘."
-    private static let modifiers = controlKey | optionKey | cmdKey
     /// Where the bar's top edge sits, as a fraction of the screen height from the top.
     private static let topOffset: CGFloat = 0.22
 
-    /// Set when a shortcut couldn't be registered; the popover shows it.
-    @Published private(set) var hotKeyError: String?
-
     private let store: SessionStore
     private let ticker: Ticker
-    private var hotKeys: [GlobalHotKey] = []
     private lazy var panel = makePanel()
 
     init(store: SessionStore, ticker: Ticker) {
         self.store = store
         self.ticker = ticker
-        register(kVK_ANSI_T, label: Self.shortcutLabel) { $0.toggle() }
-        register(kVK_ANSI_Period, label: Self.stopAllShortcutLabel) { $0.stopAll() }
-    }
-
-    private func register(_ keyCode: Int, label: String, action: @escaping (QuickAddController) -> Void) {
-        let hotKey = GlobalHotKey(keyCode: keyCode, modifiers: Self.modifiers) { [weak self] in
-            Task { @MainActor in
-                guard let self else { return }
-                action(self)
-            }
-        }
-        guard let hotKey else {
-            let taken = "Shortcut \(label) is taken by another app."
-            hotKeyError = [hotKeyError, taken].compactMap { $0 }.joined(separator: " ")
-            return
-        }
-        hotKeys.append(hotKey)
     }
 
     /// Stops everything right away and says what stopped, since there is no
     /// preview. "Resume all" in the popover brings it back.
-    private func stopAll() {
+    func stopAll() {
         store.reconcile()   // don't act on a session the terminal already stopped
         guard let main = store.main else {
             NSSound.beep()

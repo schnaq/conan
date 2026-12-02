@@ -9,6 +9,7 @@ struct ConanApp: App {
     @StateObject private var updater = UpdaterController()
     @StateObject private var macropad: MacropadBridge
     @StateObject private var quickAdd: QuickAddController
+    @StateObject private var shortcuts: ShortcutCenter
 
     init() {
         // Self-contained: reads/writes watson's data files directly, so no
@@ -21,7 +22,15 @@ struct ConanApp: App {
         _store = StateObject(wrappedValue: store)
         _ticker = StateObject(wrappedValue: ticker)
         _macropad = StateObject(wrappedValue: macropad)
-        _quickAdd = StateObject(wrappedValue: QuickAddController(store: store, ticker: ticker))
+        let quickAdd = QuickAddController(store: store, ticker: ticker)
+        _quickAdd = StateObject(wrappedValue: quickAdd)
+        // Created here, not inside the autoclosure, so the shortcuts are
+        // registered at launch rather than when SwiftUI first reads them.
+        let shortcuts = ShortcutCenter(actions: [
+            .quickAdd: { quickAdd.toggle() },
+            .stopAll: { quickAdd.stopAll() },
+        ])
+        _shortcuts = StateObject(wrappedValue: shortcuts)
     }
 
     var body: some Scene {
@@ -31,7 +40,7 @@ struct ConanApp: App {
                 .environmentObject(ticker)
                 .environmentObject(updater)
                 .environmentObject(macropad)
-                .environmentObject(quickAdd)
+                .environmentObject(shortcuts)
         } label: {
             MenuBarLabel()
                 .environmentObject(store)

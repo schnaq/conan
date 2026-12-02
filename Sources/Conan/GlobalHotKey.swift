@@ -32,8 +32,10 @@ final class GlobalHotKey {
             1, &spec, Unmanaged.passUnretained(self).toOpaque(), &handlerRef
         )
         let hotKeyID = EventHotKeyID(signature: Self.signature, id: id)
+        // Exclusive: fails when another app already registered the combo,
+        // instead of silently sharing it.
         let keyStatus = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hotKeyID,
-                                            GetApplicationEventTarget(), 0, &hotKeyRef)
+                                            GetApplicationEventTarget(), OptionBits(kEventHotKeyExclusive), &hotKeyRef)
         guard handlerStatus == noErr, keyStatus == noErr else {
             unregister()
             return nil

@@ -101,10 +101,10 @@ public enum QuickAdd {
 
     private static func planStop(_ name: String, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
         guard let main else { return .invalid(.nothingToStop) }
-        if name.isEmpty || name == main.project {
+        if name.isEmpty || isSameName(name, main.project) {
             return .stopAll(main: main.project, sideCount: sides.count)
         }
-        guard let side = sides.first(where: { $0.name == name }) else { return .invalid(.notRunning(name)) }
+        guard let side = sides.first(where: { isSameName($0.name, name) }) else { return .invalid(.notRunning(name)) }
         return .stopSide(id: side.id, name: side.name)
     }
 
@@ -125,8 +125,8 @@ public enum QuickAdd {
 
     private static func planSide(_ input: QuickAddInput, percent: Double, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
         guard let main else { return .invalid(.needsMain) }
-        guard main.project != input.project else { return .invalid(.sameAsMain) }
-        guard let running = sides.first(where: { $0.name == input.project }) else {
+        guard !isSameName(main.project, input.project) else { return .invalid(.sameAsMain) }
+        guard let running = sides.first(where: { isSameName($0.name, input.project) }) else {
             return .addSide(name: input.project, percent: percent, tags: input.tags)
         }
         if running.percent == percent && Set(running.tags) == Set(input.tags) {
@@ -134,6 +134,11 @@ public enum QuickAdd {
         }
         return .updateSide(id: running.id, name: running.name, fromPercent: running.percent,
                            percent: percent, tags: input.tags)
+    }
+
+    /// Running projects are matched in any case, like Tab completion matches them.
+    private static func isSameName(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.caseInsensitiveCompare(rhs) == .orderedSame
     }
 
     /// "15%" → 15; nil when the token isn't digits followed by one `%`.

@@ -28,8 +28,9 @@ final class QuickAddController: ObservableObject {
         }
         let summary = QuickAdd.stopAllSummary(main: main.project, sideCount: store.sideProjects.count)
         store.stopAll()
-        Notifier.requestAuthorization()
-        Notifier.notifyStopped(summary)
+        Notifier.requestAuthorization {
+            Task { @MainActor in Notifier.notifyStopped(summary) }
+        }
     }
 
     func toggle() {

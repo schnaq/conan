@@ -67,7 +67,7 @@ final class ShortcutCenter: ObservableObject {
         }
         settings.set(shortcut, for: action)
         shortcuts = settings.all()
-        registrationError = nil
+        updateRegistrationError()   // another shortcut may still be unregistered
         return nil
     }
 
@@ -79,12 +79,16 @@ final class ShortcutCenter: ObservableObject {
     }
 
     private func registerAll() {
-        hotKeys = [:]
-        let failed = ShortcutAction.allCases.filter { action in
-            guard let shortcut = shortcuts[action] else { return false }
-            hotKeys[action] = makeHotKey(shortcut, for: action)
-            return hotKeys[action] == nil
+        hotKeys = [:]   // unregister first, or the same combos can't be registered again
+        hotKeys = shortcuts.reduce(into: [:]) { result, entry in
+            result[entry.key] = makeHotKey(entry.value, for: entry.key)
         }
+        updateRegistrationError()
+    }
+
+    /// Names every enabled shortcut that isn't registered, or clears the error.
+    private func updateRegistrationError() {
+        let failed = ShortcutAction.allCases.filter { shortcuts[$0] != nil && hotKeys[$0] == nil }
         let taken = failed.compactMap { label(for: $0) }.joined(separator: " and ")
         let isOne = failed.count == 1
         let subject = isOne ? "Shortcut \(taken) is" : "Shortcuts \(taken) are"

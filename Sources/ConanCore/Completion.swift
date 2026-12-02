@@ -30,9 +30,11 @@ public struct Completion: Equatable, Sendable {
     public static func quickAdd(for input: String, recent: [ProjectTags], all: [String],
                                 running: [String]) -> Completion? {
         if input.hasPrefix(QuickAdd.stopPrefix) {
-            let name = String(input.dropFirst(QuickAdd.stopPrefix.count))
-            guard let match = project(for: name, candidates: running) else { return nil }
-            return Completion(completed: QuickAdd.stopPrefix + match.completed, remainder: match.remainder)
+            let afterPrefix = input.dropFirst(QuickAdd.stopPrefix.count)
+            let name = afterPrefix.drop(while: \.isWhitespace)   // "- docs" works like "-docs"
+            guard let match = project(for: String(name), candidates: running) else { return nil }
+            let typedPrefix = input[..<name.startIndex]
+            return Completion(completed: typedPrefix + match.completed, remainder: match.remainder)
         }
         let lastToken = input.split(whereSeparator: \.isWhitespace).last ?? ""
         let endsInToken = !(input.last?.isWhitespace ?? true)

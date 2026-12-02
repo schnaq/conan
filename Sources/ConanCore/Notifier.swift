@@ -6,8 +6,12 @@ import UserNotifications
 public enum Notifier {
     /// Ask for permission to show notifications. Idempotent — the system only
     /// prompts the first time. Call when the user opts in.
-    public static func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    /// `onGranted` runs once permission is granted, so a notification posted
+    /// from it isn't dropped while the first prompt is still open.
+    public static func requestAuthorization(onGranted: (@Sendable () -> Void)? = nil) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            if granted { onGranted?() }
+        }
     }
 
     /// Fire the "not tracking" reminder immediately.

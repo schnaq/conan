@@ -150,6 +150,22 @@ final class QuickAddTests: XCTestCase {
         XCTAssertEqual(QuickAdd.plan("-acme", main: nil, sides: []), .invalid(.nothingToStop))
     }
 
+    func testStopMatchesRunningNamesInAnyCase() {
+        let docs = side("docs", 0.15)
+        XCTAssertEqual(QuickAdd.plan("-Docs", main: main("acme"), sides: [docs]), .stopSide(id: docs.id, name: "docs"))
+        XCTAssertEqual(QuickAdd.plan("-ACME", main: main("acme"), sides: [docs]), .stopAll(main: "acme", sideCount: 1))
+    }
+
+    func testSideNamedLikeMainInAnotherCaseIsInvalid() {
+        XCTAssertEqual(QuickAdd.plan("Acme 10%", main: main("acme"), sides: []), .invalid(.sameAsMain))
+    }
+
+    func testSideMatchesRunningSideInAnotherCase() {
+        let docs = side("docs", 0.15)
+        XCTAssertEqual(QuickAdd.plan("Docs 20%", main: main("acme"), sides: [docs]),
+                       .updateSide(id: docs.id, name: "docs", fromPercent: 0.15, percent: 0.2, tags: []))
+    }
+
     func testStopAllSummaryCountsSides() {
         XCTAssertEqual(QuickAdd.stopAllSummary(main: "acme", sideCount: 0), "acme")
         XCTAssertEqual(QuickAdd.stopAllSummary(main: "acme", sideCount: 1), "acme + 1 side project")
@@ -178,6 +194,11 @@ final class QuickAddTests: XCTestCase {
         let c = Completion.quickAdd(for: "-d", recent: [], all: ["design-system"], running: ["acme", "docs"])
         XCTAssertEqual(c, Completion(completed: "-docs", remainder: "ocs"))
         XCTAssertNil(Completion.quickAdd(for: "-", recent: [], all: [], running: ["docs"]))
+    }
+
+    func testCompletesRunningNameAfterDashAndSpace() {
+        let c = Completion.quickAdd(for: "- do", recent: [], all: [], running: ["docs"])
+        XCTAssertEqual(c, Completion(completed: "- docs", remainder: "cs"))
     }
 }
 

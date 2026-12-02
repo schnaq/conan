@@ -36,4 +36,13 @@ public enum Notifier {
         let request = UNNotificationRequest(identifier: "conan.stopped-all", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
+
+    /// Confirms a resume from the global shortcut, which has no preview.
+    public static func notifyResumed(_ summary: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "Resumed \(summary)"
+        // Same identifier as the stop notification, so this one replaces it.
+        let request = UNNotificationRequest(identifier: "conan.stopped-all", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
 }

@@ -29,6 +29,7 @@ struct ConanApp: App {
         let shortcuts = ShortcutCenter(actions: [
             .quickAdd: { quickAdd.toggle() },
             .stopAll: { quickAdd.stopAll() },
+            .resumeAll: { quickAdd.resumeAll() },
         ])
         _shortcuts = StateObject(wrappedValue: shortcuts)
     }

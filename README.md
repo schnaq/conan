@@ -23,7 +23,7 @@ tracks lands in watson, so `watson report --day` keeps working as before.
 - **Tags** set on a project (main or side) pass straight through to watson's frames and
   show up in the daily summary's per-tag breakdown.
 - **Global shortcuts:** start, switch, add or stop projects from any app with **⌃⌥⌘T**,
-  or stop everything with **⌃⌥⌘.** — both changeable (see [Keyboard shortcuts](#keyboard-shortcuts)).
+  stop everything with **⌃⌥⌘.**, or resume it with **⌃⌥⌘R** — all changeable (see [Keyboard shortcuts](#keyboard-shortcuts)).
 - A live **today** report (from `watson report --day --json`) shows committed time, broken
   down by project and tag. The in-progress session is written to watson when you stop it.
 
@@ -146,18 +146,19 @@ automatically (instantly when you open the popover, otherwise within ~30 s).
 
 ## Keyboard shortcuts
 
-Two global shortcuts work from any app, without opening the popover:
+Three global shortcuts work from any app, without opening the popover:
 
 | Default | What it does |
 |---|---|
 | **⌃⌥⌘T** | Opens the **quick-add bar** (press again to close it) |
 | **⌃⌥⌘.** | **Stops everything** at once — main project and all side projects |
+| **⌃⌥⌘R** | **Resumes** what the last stop-all stopped |
 
-Both use ⌃⌥⌘ (Control-Option-Command), which macOS assigns to nothing by default, so they
+All use ⌃⌥⌘ (Control-Option-Command), which macOS assigns to nothing by default, so they
 don't collide with Spotlight, input-source switching, the emoji picker or screenshots. They
 need no Accessibility permission. If one can't be registered — another app registered it
 exclusively — the popover says so; most apps don't register exclusively, so a clash isn't
-always detected. The gear menu lists both.
+always detected. The gear menu lists them.
 
 ### Changing the shortcuts
 
@@ -169,10 +170,10 @@ System Settings → Keyboard → Keyboard Shortcuts:
   record, so pressing the current one records it instead of running it.
 - **Esc** or clicking elsewhere cancels. **Delete** (or the ⓧ in the field) turns the
   shortcut off.
-- **Restore Defaults** brings back ⌃⌥⌘T and ⌃⌥⌘. (period).
+- **Restore Defaults** brings back ⌃⌥⌘T, ⌃⌥⌘. (period) and ⌃⌥⌘R.
 - A shortcut needs ⌃, ⌥ or ⌘ (F-keys work alone). Conan refuses ⌘- and ⇧⌘-only
   shortcuts (apps use them for menu commands), shortcuts that are switched on in System
-  Settings, one the other Conan shortcut already uses, and one another app registered
+  Settings, one another Conan shortcut already uses, and one another app registered
   exclusively. The reason shows under the shortcut's name.
 - Keys are labelled for your keyboard layout (e.g. Z and Y on a German keyboard).
 
@@ -202,9 +203,15 @@ side projects with their tags and live timers) and takes one line, in any order:
 ### Stop all (default ⌃⌥⌘.)
 
 Stops the main project and every side project immediately — there is no preview, so a
-notification confirms what stopped. **Resume all** in the popover restarts the same setup.
-With nothing running it just beeps. The first use asks for notification permission if the
-idle reminder hasn't already.
+notification confirms what stopped. **Resume all** in the popover or **⌃⌥⌘R** restarts the
+same setup. With nothing running it just beeps. The first use asks for notification
+permission if the idle reminder hasn't already.
+
+### Resume (default ⌃⌥⌘R)
+
+Restarts the main project, its tags and the side projects that the last stop-all stopped
+(or that a quit interrupted), like **Resume all** in the popover. A notification confirms
+what resumed. If something is already running, or nothing was stopped, it just beeps.
 
 ## Settings
 

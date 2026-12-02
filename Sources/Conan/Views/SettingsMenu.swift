@@ -31,6 +31,7 @@ struct SettingsMenu: View {
             Divider()
             Text("Quick add: \(shortcuts.label(for: .quickAdd) ?? "off")")
             Text("Stop all: \(shortcuts.label(for: .stopAll) ?? "off")")
+            Text("Resume: \(shortcuts.label(for: .resumeAll) ?? "off")")
             Button("Keyboard Shortcuts…") { shortcuts.showSettings() }
             Divider()
             Text("Conan \(AppInfo.version)")

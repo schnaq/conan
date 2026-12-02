@@ -16,6 +16,7 @@ final class ShortcutModifierTests: XCTestCase {
     func testDefaultsAreControlOptionCommand() {
         XCTAssertEqual(ShortcutAction.quickAdd.defaultShortcut, Shortcut(keyCode: KeyCode.t, modifiers: [.control, .option, .command]))
         XCTAssertEqual(ShortcutAction.stopAll.defaultShortcut.keyCode, KeyCode.period)
+        XCTAssertEqual(ShortcutAction.resumeAll.defaultShortcut, Shortcut(keyCode: KeyCode.r, modifiers: [.control, .option, .command]))
     }
 
     func testFixedKeyNames() {

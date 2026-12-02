@@ -185,10 +185,10 @@ side projects with their tags and live timers) and takes one line, in any order:
 |---|---|
 | `website +design +client` | Starts `website` with two tags — or **switches** to it if another main project runs (its time is saved; side projects keep running) |
 | `docs 15% +writing` | A percentage makes it a **side project**: adds `docs` at 15% — or **updates** `docs` if it already runs |
-| `-docs` | **Stops** the side project `docs` |
+| `-docs` | **Stops** the side project `docs`, whatever its tags (tags after the name are ignored) |
 | `-` (or `-` + the main project) | **Stops all** |
 
-- `+tag` adds a tag; use as many as you like. Everything that isn't a tag or `NN%` is the
+- `+tag` or `#tag` adds a tag; use as many as you like. Everything that isn't a tag or `NN%` is the
   project name, so names may contain spaces.
 - Under the input, a line **previews what Return will do** (e.g. *Switch acme → website ·
   acme's time is saved · 2 sides keep running*). If the line can't be applied — a side

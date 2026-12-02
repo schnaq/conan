@@ -1,6 +1,6 @@
 import Foundation
 
-/// One line typed into the quick-add bar: `project +tag +tag [NN%]`, in any
+/// One line typed into the quick-add bar: `project +tag #tag [NN%]`, in any
 /// order. A percentage makes it a side project. `percent` is a fraction.
 /// A line starting with `-` stops instead (see `QuickAdd.plan`).
 public struct QuickAddInput: Equatable, Sendable {
@@ -42,13 +42,13 @@ public enum QuickAddAction: Equatable, Sendable {
 public enum QuickAdd {
     private static let percentRange = 1...100
 
-    /// Splits a line into project words, `+tags` and at most one `NN%`.
+    /// Splits a line into project words, `+tags` or `#tags` and at most one `NN%`.
     public static func parse(_ text: String) -> Result<QuickAddInput, QuickAddProblem> {
         var projectWords: [Substring] = []
         var tagTokens: [Substring] = []
         var percents: [Int] = []
         for token in text.split(whereSeparator: \.isWhitespace) {
-            if token.hasPrefix("+") {
+            if let first = token.first, Tags.isTagPrefix(first) {
                 tagTokens.append(token)
             } else if let percent = percentValue(token) {
                 percents.append(percent)
@@ -70,10 +70,12 @@ public enum QuickAdd {
 
     /// The action for `text` against the running session.
     /// `-name` stops that project; a bare `-` (or the main project's name) stops all.
+    /// Tags after the name are ignored: a project stops with all its tags.
     public static func plan(_ text: String, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         if trimmed.hasPrefix(stopPrefix) {
-            let name = trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
+            let rest = trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
+            let name = (try? parse(rest).get())?.project ?? rest
             return planStop(name, main: main, sides: sides)
         }
         switch parse(text) {

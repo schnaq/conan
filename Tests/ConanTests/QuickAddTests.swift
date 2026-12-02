@@ -29,6 +29,11 @@ final class QuickAddTests: XCTestCase {
                        .success(QuickAddInput(project: "client work", tags: ["call"], percent: nil)))
     }
 
+    func testHashTagsAreTagsLikePlusTags() {
+        XCTAssertEqual(QuickAdd.parse("conan #nichtabrechnen +review"),
+                       .success(QuickAddInput(project: "conan", tags: ["nichtabrechnen", "review"], percent: nil)))
+    }
+
     func testDuplicateTagsAreDropped() {
         XCTAssertEqual(QuickAdd.parse("acme +review +review"),
                        .success(QuickAddInput(project: "acme", tags: ["review"], percent: nil)))
@@ -166,6 +171,14 @@ final class QuickAddTests: XCTestCase {
                        .updateSide(id: docs.id, name: "docs", fromPercent: 0.15, percent: 0.2, tags: []))
     }
 
+    func testStopIgnoresTagsAfterTheName() {
+        let docs = side("docs", 0.15, ["writing"])
+        XCTAssertEqual(QuickAdd.plan("-conan #nichtabrechnen", main: main("conan", ["nichtabrechnen"]), sides: [docs]),
+                       .stopAll(main: "conan", sideCount: 1))
+        XCTAssertEqual(QuickAdd.plan("-docs +writing", main: main("conan"), sides: [docs]),
+                       .stopSide(id: docs.id, name: "docs"))
+    }
+
     func testStopAllSummaryCountsSides() {
         XCTAssertEqual(QuickAdd.stopAllSummary(main: "acme", sideCount: 0), "acme")
         XCTAssertEqual(QuickAdd.stopAllSummary(main: "acme", sideCount: 1), "acme + 1 side project")
@@ -188,6 +201,12 @@ final class QuickAddTests: XCTestCase {
     func testNoProjectCompletionOnceTagsOrPercentFollow() {
         XCTAssertNil(Completion.quickAdd(for: "+design web", recent: [], all: ["website"], running: []))
         XCTAssertNil(Completion.quickAdd(for: "15% web", recent: [], all: ["website"], running: []))
+    }
+
+    func testCompletesTheHashTagBeingTyped() {
+        let recent = [ProjectTags(project: "conan", tags: ["nichtabrechnen"])]
+        let c = Completion.quickAdd(for: "conan #nicht", recent: recent, all: [], running: [])
+        XCTAssertEqual(c, Completion(completed: "conan #nichtabrechnen", remainder: "abrechnen"))
     }
 
     func testCompletesOnlyRunningNamesAfterADash() {

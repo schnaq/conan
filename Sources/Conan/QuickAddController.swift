@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import ConanCore
 
-/// What the global shortcuts do: open the quick-add bar, or stop everything
-/// at once. `ShortcutCenter` decides which keys trigger them.
+/// What the global shortcuts do: open the quick-add bar, stop everything at
+/// once, or resume what was stopped. `ShortcutCenter` decides which keys trigger them.
 @MainActor
 final class QuickAddController: ObservableObject {
     /// Where the bar's top edge sits, as a fraction of the screen height from the top.
@@ -30,6 +30,21 @@ final class QuickAddController: ObservableObject {
         store.stopAll()
         Notifier.requestAuthorization {
             Task { @MainActor in Notifier.notifyStopped(summary) }
+        }
+    }
+
+    /// Restarts the setup of the last stop-all ("Resume all" in the popover)
+    /// and says what resumed. Beeps when something runs or nothing was stopped.
+    func resumeAll() {
+        store.reconcile()
+        guard store.main == nil, let setup = store.lastSetup else {
+            NSSound.beep()
+            return
+        }
+        let summary = QuickAdd.stopAllSummary(main: setup.mainProject, sideCount: setup.sides.count)
+        store.resumeAll()
+        Notifier.requestAuthorization {
+            Task { @MainActor in Notifier.notifyResumed(summary) }
         }
     }
 

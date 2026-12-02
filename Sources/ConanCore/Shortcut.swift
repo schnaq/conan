@@ -38,20 +38,23 @@ public struct Shortcut: Codable, Hashable, Sendable {
 public enum ShortcutAction: String, CaseIterable, Sendable {
     case quickAdd
     case stopAll
+    case resumeAll
 
     public var title: String {
         switch self {
         case .quickAdd: return "Open quick-add bar"
         case .stopAll: return "Stop all projects"
+        case .resumeAll: return "Resume stopped projects"
         }
     }
 
-    /// ⌃⌥⌘T and ⌃⌥⌘.: macOS assigns nothing to ⌃⌥⌘ by default.
+    /// ⌃⌥⌘T, ⌃⌥⌘. and ⌃⌥⌘R: macOS assigns nothing to ⌃⌥⌘ by default.
     public var defaultShortcut: Shortcut {
         let modifiers: ShortcutModifiers = [.control, .option, .command]
         switch self {
         case .quickAdd: return Shortcut(keyCode: KeyCode.t, modifiers: modifiers)
         case .stopAll: return Shortcut(keyCode: KeyCode.period, modifiers: modifiers)
+        case .resumeAll: return Shortcut(keyCode: KeyCode.r, modifiers: modifiers)
         }
     }
 }
@@ -107,6 +110,7 @@ public enum Shortcuts {
 /// Virtual key codes (Carbon's `kVK_*`) the core needs. They name physical
 /// key positions, so only the layout-independent keys get fixed labels.
 public enum KeyCode {
+    public static let r: UInt32 = 0x0F
     public static let t: UInt32 = 0x11
     public static let period: UInt32 = 0x2F
     public static let `return`: UInt32 = 0x24

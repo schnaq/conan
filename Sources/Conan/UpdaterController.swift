@@ -31,6 +31,9 @@ final class UpdaterController: ObservableObject {
     }
 
     func checkForUpdates() {
+        // Conan is a menu-bar app and never active on its own, so without this
+        // Sparkle's window opens behind whatever app is in front.
+        NSApp.activate(ignoringOtherApps: true)
         controller.updater.checkForUpdates()
     }
 

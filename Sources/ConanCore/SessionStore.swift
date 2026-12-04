@@ -27,6 +27,8 @@ public final class SessionStore: ObservableObject {
     private let clock: () -> Date
     private var heartbeat: Timer?
     private var idleReminder = IdleReminder()
+    /// Start of the local day the cached reports belong to.
+    private var reportsDay: Date
 
     private static let heartbeatInterval: TimeInterval = 30
 
@@ -47,6 +49,7 @@ public final class SessionStore: ObservableObject {
         self.watsonAvailable = (watson != nil)
         self.stateURL = stateURL
         self.clock = clock
+        self.reportsDay = Calendar.current.startOfDay(for: clock())
         recoverOnLaunch()
         startHeartbeat()
     }
@@ -260,6 +263,19 @@ public final class SessionStore: ObservableObject {
         }
     }
 
+    /// The reports are snapshots of "today" and "this week", so they go stale
+    /// when Conan runs past midnight. Drop and refetch them once the local day
+    /// has changed. Runs on the heartbeat.
+    func refreshReportsIfDayChanged() {
+        let today = Calendar.current.startOfDay(for: clock())
+        guard today != reportsDay else { return }
+        reportsDay = today
+        todayReport = nil   // don't show yesterday while today loads
+        weekReport = nil
+        refreshReport()
+        refreshWeekReport()
+    }
+
     /// Navigate the week report; clamped so it never goes past the current week.
     public func shiftWeek(by delta: Int) {
         let shifted = min(0, weekOffset + delta)
@@ -383,6 +399,7 @@ public final class SessionStore: ObservableObject {
                 self.reconcile()   // catch terminal watson start/stop within a heartbeat
                 if self.isRunning { self.persist() }
                 self.checkIdleReminder()
+                self.refreshReportsIfDayChanged()
             }
         }
     }

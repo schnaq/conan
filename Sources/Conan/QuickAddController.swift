@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 import ConanCore
 
@@ -13,8 +12,6 @@ final class QuickAddController: ObservableObject {
     private let store: SessionStore
     private let ticker: Ticker
     private lazy var panel = makePanel()
-    /// Refits the open panel when recent projects arrive after it was sized.
-    private var historyUpdates: AnyCancellable?
 
     init(store: SessionStore, ticker: Ticker) {
         self.store = store
@@ -64,13 +61,9 @@ final class QuickAddController: ObservableObject {
         panel.contentView = NSHostingView(rootView: root)
         position(panel)
         panel.makeKeyAndOrderFront(nil)
-        historyUpdates = store.$recentCombos.dropFirst()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.refitKeepingTop() }
     }
 
     private func close() {
-        historyUpdates = nil
         panel.orderOut(nil)
         panel.contentView = nil  // the next open starts with an empty line
     }
@@ -85,14 +78,6 @@ final class QuickAddController: ObservableObject {
         let top = visible.maxY - visible.height * Self.topOffset
         panel.setFrame(CGRect(x: visible.midX - size.width / 2, y: top - size.height,
                               width: size.width, height: size.height), display: true)
-    }
-
-    private func refitKeepingTop() {
-        guard let content = panel.contentView else { return }
-        let height = content.fittingSize.height
-        let frame = panel.frame
-        panel.setFrame(CGRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height),
-                       display: true)
     }
 
     private func makePanel() -> QuickAddPanel {

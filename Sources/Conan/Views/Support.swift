@@ -24,6 +24,18 @@ struct SectionHeader: View {
     }
 }
 
+/// The small leading icon of a recent-project row (popover and quick-add bar).
+struct RowIcon: View {
+    let systemName: String
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(width: 14)
+    }
+}
+
 /// Shared geometry of the popover's list rows (clickable or not).
 enum RowMetrics {
     static let horizontalPadding: CGFloat = 6

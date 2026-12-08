@@ -24,6 +24,22 @@ final class SidePercentMemoryTests: XCTestCase {
         XCTAssertEqual(SidePercentMemory().percent(for: "new"), SidePercentMemory.defaultPercent)
     }
 
+    func testProjectsAreMatchedInAnyCase() {
+        let memory = SidePercentMemory()
+            .recording(project: "Docs", percent: 0.2)
+            .recording(project: "mail", percent: 0.05)
+        XCTAssertEqual(memory.percent(for: "docs"), 0.2)
+    }
+
+    func testSeedingKeepsTheLastSideAsTheMostRecent() {
+        let memory = SidePercentMemory.seeded(from: [
+            SessionSetup.Side(name: "docs", percent: 0.2),
+            SessionSetup.Side(name: "mail", percent: 0.05),
+        ])
+        XCTAssertEqual(memory.percent(for: "docs"), 0.2)
+        XCTAssertEqual(memory.percent(for: "new"), 0.05)
+    }
+
     func testRecordingLeavesTheOriginalUnchanged() {
         let original = SidePercentMemory()
         _ = original.recording(project: "docs", percent: 0.2)
@@ -92,5 +108,43 @@ final class SessionStoreSidePercentTests: XCTestCase {
         XCTAssertEqual(relaunched.sidePercents.percent(for: "docs"), 0.3)
         XCTAssertEqual(relaunched.sidePercents.percent(for: "mail"), 0.05)
         XCTAssertEqual(relaunched.sidePercents.percent(for: "new"), 0.3)
+    }
+
+    func testResumeReplayIsNotRecordedAsTheLastUsedPercent() {
+        let store = makeStore()
+        store.startMain(project: "acme")
+        store.addSide(project: "docs", percent: 0.25)
+        store.addSide(project: "mail", percent: 0.05)   // last one picked
+        store.stopSide(store.sideProjects[1].id)
+        store.stopAll()                                 // setup: acme + docs 25%
+
+        store.resumeAll()
+
+        XCTAssertEqual(store.sidePercents.percent(for: "new"), 0.05)
+    }
+
+    func testTagOnlyChangesDoNotCountAsUsingThePercent() {
+        let store = makeStore()
+        store.startMain(project: "acme")
+        store.addSide(project: "docs", percent: 0.2)
+        store.addSide(project: "mail", percent: 0.05)
+        store.updateSide(store.sideProjects[0].id, percent: 0.2, tags: ["review"])
+
+        XCTAssertEqual(store.sidePercents.percent(for: "new"), 0.05)
+    }
+
+    func testOlderStateIsSeededFromTheLastSetupsSides() throws {
+        let state = PersistedState(
+            main: nil, sideProjects: [], lastSeen: Date(timeIntervalSince1970: 1_700_000_000),
+            lastSetup: SessionSetup(mainProject: "acme", mainTags: [],
+                                    sides: [.init(name: "docs", percent: 0.2), .init(name: "mail", percent: 0.05)]))
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        try encoder.encode(state).write(to: stateURL)
+
+        let store = makeStore()
+
+        XCTAssertEqual(store.sidePercents.percent(for: "docs"), 0.2)
+        XCTAssertEqual(store.sidePercents.percent(for: "new"), 0.05)
     }
 }

@@ -24,6 +24,8 @@ public enum QuickAddProblem: Error, Equatable, Sendable {
     case notRunning(String)
     /// A stop line while nothing runs.
     case nothingToStop
+    /// Resume picked while something already runs.
+    case resumeWhileRunning
 }
 
 /// What pressing Return in the quick-add bar will do, given what is running.
@@ -39,6 +41,12 @@ public enum QuickAddAction: Equatable, Sendable {
     /// Restarts the setup of the last stop-all (picked from the history rows).
     case resumeAll(main: String, sideCount: Int)
     case invalid(QuickAddProblem)
+
+    /// Whether performing it changes anything (everything but `.invalid`).
+    public var isApplicable: Bool {
+        if case .invalid = self { return false }
+        return true
+    }
 }
 
 public enum QuickAdd {

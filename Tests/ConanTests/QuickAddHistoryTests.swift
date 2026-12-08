@@ -40,7 +40,7 @@ final class QuickAddHistoryTests: XCTestCase {
     func testEntriesAreCappedAtTheLimit() {
         let entries = QuickAddHistory.entries(
             recent: [combo("a"), combo("b"), combo("c")], lastSetup: setup("z"), main: nil, limit: 3)
-        XCTAssertEqual(entries.map(\.id).count, 3)
+        XCTAssertEqual(entries.count, 3)
         XCTAssertEqual(entries.last, .combo(combo("b")))
     }
 
@@ -50,23 +50,34 @@ final class QuickAddHistoryTests: XCTestCase {
 
     // MARK: - step
 
+    private let rows = ["a", "b", "c"]
+
     func testDownFromTheInputLineSelectsTheFirstRow() {
-        XCTAssertEqual(QuickAddHistory.step(nil, by: 1, count: 3), 0)
+        XCTAssertEqual(QuickAddHistory.step(nil, by: 1, in: rows), "a")
     }
 
     func testDownStopsAtTheLastRow() {
-        XCTAssertEqual(QuickAddHistory.step(1, by: 1, count: 3), 2)
-        XCTAssertEqual(QuickAddHistory.step(2, by: 1, count: 3), 2)
+        XCTAssertEqual(QuickAddHistory.step("b", by: 1, in: rows), "c")
+        XCTAssertEqual(QuickAddHistory.step("c", by: 1, in: rows), "c")
     }
 
     func testUpFromTheFirstRowReturnsToTheInputLine() {
-        XCTAssertEqual(QuickAddHistory.step(0, by: -1, count: 3), nil)
-        XCTAssertEqual(QuickAddHistory.step(nil, by: -1, count: 3), nil)
-        XCTAssertEqual(QuickAddHistory.step(2, by: -1, count: 3), 1)
+        XCTAssertEqual(QuickAddHistory.step("a", by: -1, in: rows), nil)
+        XCTAssertEqual(QuickAddHistory.step(nil, by: -1, in: rows), nil)
+        XCTAssertEqual(QuickAddHistory.step("c", by: -1, in: rows), "b")
     }
 
     func testWithoutRowsNothingIsSelected() {
-        XCTAssertEqual(QuickAddHistory.step(nil, by: 1, count: 0), nil)
+        XCTAssertEqual(QuickAddHistory.step(nil, by: 1, in: []), nil)
+    }
+
+    func testSelectionFollowsTheRowWhenTheListReorders() {
+        // The highlight is the row's id, so a refresh that moves "b" keeps it on "b".
+        XCTAssertEqual(QuickAddHistory.step("b", by: 1, in: ["b", "a", "c"]), "a")
+    }
+
+    func testARowThatVanishedStartsOverFromTheInputLine() {
+        XCTAssertEqual(QuickAddHistory.step("gone", by: 1, in: rows), "a")
     }
 
     // MARK: - plan
@@ -79,7 +90,7 @@ final class QuickAddHistoryTests: XCTestCase {
     func testResumeEntryWhileRunningIsInvalid() {
         let entry = QuickAddHistoryEntry.resume(setup("a"))
         XCTAssertEqual(QuickAdd.plan(entry, main: MainSession(project: "b", start: t0), sides: []),
-                       .invalid(.alreadyTracking))
+                       .invalid(.resumeWhileRunning))
     }
 
     func testComboEntryStartsWhenIdle() {

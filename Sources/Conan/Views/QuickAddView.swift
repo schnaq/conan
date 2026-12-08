@@ -12,8 +12,9 @@ struct QuickAddView: View {
     private static let historyLimit = 5
 
     @State private var text = ""
-    /// The highlighted history row; nil while the input line is in charge.
-    @State private var selection: Int?
+    /// The highlighted history row's id; nil while the input line is in charge.
+    /// Kept by identity so a refresh that reorders the rows can't retarget it.
+    @State private var selection: String?
     @State private var historyKeys = HistoryKeyMonitor()
 
     var body: some View {
@@ -39,15 +40,12 @@ struct QuickAddView: View {
         .onAppear {
             historyKeys.install(
                 selection: $selection,
-                rowCount: { [store] in Self.historyEntries(of: store).count },
-                onCommandReturn: { [store, onDone] index in Self.applyAsSide(row: index, store: store, onDone: onDone) }
+                rowIDs: { [store] in store.quickAddHistory(limit: Self.historyLimit).map(\.id) },
+                onCommandReturn: { [store, onDone] id in Self.applyAsSide(id: id, store: store, onDone: onDone) }
             )
         }
         .onDisappear { historyKeys.remove() }
         .onChange(of: text) { _ in selection = nil }   // typing takes over again
-        .onChange(of: historyEntries.count) { count in
-            if let selected = selection, selected >= count { selection = nil }
-        }
         .onExitCommand(perform: onDone)
     }
 
@@ -86,16 +84,11 @@ struct QuickAddView: View {
 
     // MARK: - History
 
-    private var historyEntries: [QuickAddHistoryEntry] { Self.historyEntries(of: store) }
+    private var historyEntries: [QuickAddHistoryEntry] { store.quickAddHistory(limit: Self.historyLimit) }
 
-    private static func historyEntries(of store: SessionStore) -> [QuickAddHistoryEntry] {
-        QuickAddHistory.entries(recent: store.recentCombos, lastSetup: store.lastSetup,
-                                main: store.main, limit: historyLimit)
-    }
-
+    /// The highlighted row while it is still listed.
     private var selectedEntry: QuickAddHistoryEntry? {
-        guard let selection, historyEntries.indices.contains(selection) else { return nil }
-        return historyEntries[selection]
+        historyEntries.first { $0.id == selection }
     }
 
     @ViewBuilder private var history: some View {
@@ -103,10 +96,10 @@ struct QuickAddView: View {
         if !entries.isEmpty {
             Divider()
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                    historyRow(entry, isSelected: index == selection)
+                ForEach(entries) { entry in
+                    historyRow(entry, isSelected: entry.id == selection)
                         .contentShape(Rectangle())
-                        .onTapGesture { apply(QuickAdd.plan(entry, main: store.main, sides: store.sideProjects)) }
+                        .onTapGesture { apply(store.plan(entry)) }
                 }
             }
         }
@@ -120,10 +113,7 @@ struct QuickAddView: View {
             }
         }()
         return HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 14)
+            RowIcon(systemName: icon)
             Text(title).lineLimit(1)
             Text(detail).foregroundStyle(.secondary).lineLimit(1)
             Spacer()
@@ -135,19 +125,18 @@ struct QuickAddView: View {
 
     // MARK: - Side project option
 
-    private static func sideAction(for entry: QuickAddHistoryEntry, store: SessionStore) -> QuickAddAction? {
-        QuickAdd.planAsSide(entry, memory: store.sidePercents, main: store.main, sides: store.sideProjects)
-    }
-
     /// What ⌘Return does with the selected row; a key hint while history is shown.
     /// Only takes space when there is history to pick from.
     @ViewBuilder private var sideOption: some View {
         if !historyEntries.isEmpty {
             Group {
-                if let selectedEntry, let side = Self.sideAction(for: selectedEntry, store: store) {
+                if let selectedEntry, let side = store.planAsSide(selectedEntry) {
                     let (icon, message, isValid) = Self.describe(side)
                     Label("⌘↩ \(message)", systemImage: icon)
                         .foregroundStyle(isValid ? Color.secondary : .orange)
+                } else if selectedEntry != nil {   // resume has no side variant
+                    Text("↩ resumes it with its side projects · ⌘↩ adds single projects only")
+                        .foregroundStyle(.secondary)
                 } else {
                     Text("↑↓ picks a recent project · ↩ starts it · ⌘↩ adds it as a side project")
                         .foregroundStyle(.secondary)
@@ -158,15 +147,9 @@ struct QuickAddView: View {
     }
 
     /// ⌘Return on a history row: add it as a side project, or beep when it can't be.
-    private static func applyAsSide(row: Int, store: SessionStore, onDone: () -> Void) {
-        let entries = historyEntries(of: store)
-        guard entries.indices.contains(row),
-              let action = sideAction(for: entries[row], store: store)
-        else {
-            NSSound.beep()
-            return
-        }
-        if case .invalid = action {
+    private static func applyAsSide(id: String, store: SessionStore, onDone: () -> Void) {
+        let entry = store.quickAddHistory(limit: historyLimit).first { $0.id == id }
+        guard let action = entry.flatMap(store.planAsSide), action.isApplicable else {
             NSSound.beep()
             return
         }
@@ -178,7 +161,7 @@ struct QuickAddView: View {
 
     private var action: QuickAddAction {
         if let selectedEntry {
-            return QuickAdd.plan(selectedEntry, main: store.main, sides: store.sideProjects)
+            return store.plan(selectedEntry)
         }
         return QuickAdd.plan(text, main: store.main, sides: store.sideProjects)
     }
@@ -231,6 +214,7 @@ struct QuickAddView: View {
         case .alreadyTracking: return "Already tracking exactly this"
         case let .notRunning(name): return "\(name) isn't running"
         case .nothingToStop: return "Nothing to stop"
+        case .resumeWhileRunning: return "Stop what's running before resuming"
         }
     }
 
@@ -254,7 +238,7 @@ struct QuickAddView: View {
     }
 
     private func apply(_ action: QuickAddAction) {
-        if case .invalid = action { return }
+        guard action.isApplicable else { return }
         store.perform(action)
         onDone()
     }

@@ -8,7 +8,7 @@ struct TrackDraft {
     var tags = ""
     var isAddingSide = false
     var sideName = ""
-    var sidePercent = 10.0
+    var sidePercent = SidePercentMemory.defaultPercent * 100
     var sideTags = ""
 }
 

@@ -45,10 +45,7 @@ struct RecentSessionsView: View {
 
     private func rowLabel(icon: String, title: String, detail: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 14)
+            RowIcon(systemName: icon)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).lineLimit(1)
                 if !detail.isEmpty {

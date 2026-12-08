@@ -24,6 +24,8 @@ public enum QuickAddProblem: Error, Equatable, Sendable {
     case notRunning(String)
     /// A stop line while nothing runs.
     case nothingToStop
+    /// Resume picked while something already runs.
+    case resumeWhileRunning
 }
 
 /// What pressing Return in the quick-add bar will do, given what is running.
@@ -36,7 +38,15 @@ public enum QuickAddAction: Equatable, Sendable {
     case stopSide(id: UUID, name: String)
     /// Stopping the main project stops everything (side projects need it).
     case stopAll(main: String, sideCount: Int)
+    /// Restarts the setup of the last stop-all (picked from the history rows).
+    case resumeAll(main: String, sideCount: Int)
     case invalid(QuickAddProblem)
+
+    /// Whether performing it changes anything (everything but `.invalid`).
+    public var isApplicable: Bool {
+        if case .invalid = self { return false }
+        return true
+    }
 }
 
 public enum QuickAdd {
@@ -110,7 +120,7 @@ public enum QuickAdd {
         return .stopSide(id: side.id, name: side.name)
     }
 
-    private static func planMain(_ input: QuickAddInput, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
+    static func planMain(_ input: QuickAddInput, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
         guard let main else { return .start(project: input.project, tags: input.tags) }
         if main.project == input.project && Set(main.tags) == Set(input.tags) {
             return .invalid(.alreadyTracking)
@@ -125,7 +135,7 @@ public enum QuickAdd {
         )
     }
 
-    private static func planSide(_ input: QuickAddInput, percent: Double, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
+    static func planSide(_ input: QuickAddInput, percent: Double, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
         guard let main else { return .invalid(.needsMain) }
         guard !isSameName(main.project, input.project) else { return .invalid(.sameAsMain) }
         guard let running = sides.first(where: { isSameName($0.name, input.project) }) else {
@@ -169,6 +179,8 @@ extension SessionStore {
             stopSide(id)
         case .stopAll:
             stopAll()
+        case .resumeAll:
+            resumeAll()
         case .invalid:
             break
         }

@@ -104,11 +104,14 @@ public struct PersistedState: Codable, Equatable, Sendable {
     // Optional so state.json written by older versions still decodes (missing
     // key → nil via synthesized Codable).
     public var lastSetup: SessionSetup?
+    public var sidePercents: SidePercentMemory?
 
-    public init(main: MainSession?, sideProjects: [SideProject], lastSeen: Date, lastSetup: SessionSetup? = nil) {
+    public init(main: MainSession?, sideProjects: [SideProject], lastSeen: Date, lastSetup: SessionSetup? = nil,
+                sidePercents: SidePercentMemory? = nil) {
         self.main = main
         self.sideProjects = sideProjects
         self.lastSeen = lastSeen
         self.lastSetup = lastSetup
+        self.sidePercents = sidePercents
     }
 }

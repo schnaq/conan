@@ -9,6 +9,8 @@ public final class SessionStore: ObservableObject {
     @Published public private(set) var main: MainSession?
     @Published public private(set) var sideProjects: [SideProject] = []
     @Published public private(set) var lastSetup: SessionSetup?
+    /// Percentages side projects last ran at (suggested when picking one again).
+    @Published public private(set) var sidePercents = SidePercentMemory()
     @Published public private(set) var todayReport: WatsonReport?
     @Published public private(set) var weekReport: WatsonReport?
     /// 0 = current week, -1 = previous week, … (never positive).
@@ -115,17 +117,30 @@ public final class SessionStore: ObservableObject {
         guard main == nil, let setup = lastSetup else { return }
         startMain(project: setup.mainProject, tags: setup.mainTags)
         for side in setup.sides {
-            addSide(project: side.name, percent: side.percent, tags: side.tags)
+            // A replay, not a pick: the remembered percentages stay as they are.
+            appendSide(project: side.name, percent: side.percent, tags: side.tags)
         }
+        persist()
     }
 
     // MARK: - Side projects
 
+    /// Adds a side project and remembers its percentage for the next pick.
     public func addSide(project: String, percent: Double, tags: [String] = []) {
-        let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard main != nil, !name.isEmpty, percent > 0 else { return }
-        sideProjects.append(SideProject(name: name, percent: percent, intervalStart: clock(), tags: tags))
+        guard let added = appendSide(project: project, percent: percent, tags: tags) else { return }
+        sidePercents = sidePercents.recording(project: added.name, percent: added.percent)
         persist()
+    }
+
+    /// Starts a side project without touching the remembered percentages.
+    /// The caller persists.
+    @discardableResult
+    private func appendSide(project: String, percent: Double, tags: [String]) -> SideProject? {
+        let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard main != nil, !name.isEmpty, percent > 0 else { return nil }
+        let side = SideProject(name: name, percent: percent, intervalStart: clock(), tags: tags)
+        sideProjects.append(side)
+        return side
     }
 
     public func stopSide(_ id: UUID) {
@@ -151,6 +166,9 @@ public final class SessionStore: ObservableObject {
         sideProjects[index].percent = percent
         sideProjects[index].tags = tags
         sideProjects[index].intervalStart = now
+        if percent != closing.percent {   // a tag-only edit isn't a percentage pick
+            sidePercents = sidePercents.recording(project: closing.name, percent: percent)
+        }
         persist()
         run(Accrual.flushCommands(main: nil, sides: [closing], at: now))
     }
@@ -326,7 +344,8 @@ public final class SessionStore: ObservableObject {
     }
 
     private func persist() {
-        let state = PersistedState(main: main, sideProjects: sideProjects, lastSeen: clock(), lastSetup: lastSetup)
+        let state = PersistedState(main: main, sideProjects: sideProjects, lastSeen: clock(), lastSetup: lastSetup,
+                                   sidePercents: sidePercents)
         do {
             try FileManager.default.createDirectory(
                 at: stateURL.deletingLastPathComponent(),
@@ -366,6 +385,10 @@ public final class SessionStore: ObservableObject {
         let external = currentRunningFrame()
 
         lastSetup = state?.lastSetup
+        // State from before percentages were remembered: start from what ran last.
+        sidePercents = state?.sidePercents
+            ?? SidePercentMemory.seeded(from: (state?.lastSetup?.sides ?? [])
+                + recoveredSides.map { SessionSetup.Side(name: $0.name, percent: $0.percent, tags: $0.tags) })
         // An interrupted setup supersedes any older snapshot, so "Resume all"
         // restores what was actually running when the session ended.
         if let recovered = recoveredMain {

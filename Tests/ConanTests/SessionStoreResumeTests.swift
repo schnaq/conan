@@ -89,6 +89,17 @@ final class SessionStoreResumeTests: XCTestCase {
         XCTAssertEqual(store.lastSetup, typicalSetup)
     }
 
+    func testPerformingAQuickAddResumeRestartsTheLastSetup() {
+        let store = makeStore()
+        startTypicalSetup(store)
+        store.stopAll()
+
+        store.perform(.resumeAll(main: "acme", sideCount: 2))
+
+        XCTAssertEqual(store.main?.project, "acme")
+        XCTAssertEqual(store.sideProjects.map(\.name), ["admin", "mail"])
+    }
+
     func testResumeAllRestartsSetupWithFreshTimestamps() {
         let store = makeStore()
         startTypicalSetup(store)

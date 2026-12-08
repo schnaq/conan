@@ -61,6 +61,25 @@ final class QuickAddController: ObservableObject {
         panel.contentView = NSHostingView(rootView: root)
         position(panel)
         panel.makeKeyAndOrderFront(nil)
+        focusInput(in: panel)
+    }
+
+    /// SwiftUI's focus request in `onAppear` can run before the panel is key
+    /// and then gets dropped, so once the panel is up, put the caret in the
+    /// input line directly.
+    private func focusInput(in panel: NSPanel) {
+        DispatchQueue.main.async {
+            guard panel.isVisible,
+                  let field = panel.contentView.flatMap(Self.editableTextField),
+                  field.currentEditor() == nil  // SwiftUI already focused it
+            else { return }
+            panel.makeFirstResponder(field)
+        }
+    }
+
+    private static func editableTextField(in view: NSView) -> NSTextField? {
+        if let field = view as? NSTextField, field.isEditable { return field }
+        return view.subviews.lazy.compactMap(editableTextField).first
     }
 
     private func close() {

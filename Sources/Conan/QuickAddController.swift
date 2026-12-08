@@ -89,6 +89,9 @@ final class QuickAddController: ObservableObject {
 
 /// A borderless floating panel that takes keyboard input without activating
 /// the app (like Spotlight), and goes away when it loses focus or on Esc.
+/// Whenever it becomes key, its first text field gets the caret, so typing
+/// works right away. SwiftUI's own focus requests run before the panel is
+/// key and are dropped, so this is done in AppKit.
 final class QuickAddPanel: NSPanel {
     var onDismiss: (() -> Void)?
 
@@ -106,6 +109,28 @@ final class QuickAddPanel: NSPanel {
     }
 
     override var canBecomeKey: Bool { true }
+
+    override func becomeKey() {
+        super.becomeKey()
+        focusFirstTextField()
+    }
+
+    private func focusFirstTextField() {
+        guard let field = contentView.flatMap(Self.firstTextField) else {
+            assertionFailure("Quick-add panel has no text field to focus")
+            return
+        }
+        guard field.currentEditor() == nil else { return }  // already editing
+        if !makeFirstResponder(field) {
+            assertionFailure("Quick-add input refused to become first responder")
+        }
+    }
+
+    /// The topmost editable field, depth-first in view order.
+    private static func firstTextField(in view: NSView) -> NSTextField? {
+        if let field = view as? NSTextField, field.isEditable { return field }
+        return view.subviews.lazy.compactMap(firstTextField).first
+    }
 
     override func cancelOperation(_ sender: Any?) { onDismiss?() }
 

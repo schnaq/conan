@@ -9,6 +9,8 @@ public final class SessionStore: ObservableObject {
     @Published public private(set) var main: MainSession?
     @Published public private(set) var sideProjects: [SideProject] = []
     @Published public private(set) var lastSetup: SessionSetup?
+    /// Percentages side projects last ran at (suggested when picking one again).
+    @Published public private(set) var sidePercents = SidePercentMemory()
     @Published public private(set) var todayReport: WatsonReport?
     @Published public private(set) var weekReport: WatsonReport?
     /// 0 = current week, -1 = previous week, … (never positive).
@@ -125,6 +127,7 @@ public final class SessionStore: ObservableObject {
         let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
         guard main != nil, !name.isEmpty, percent > 0 else { return }
         sideProjects.append(SideProject(name: name, percent: percent, intervalStart: clock(), tags: tags))
+        sidePercents = sidePercents.recording(project: name, percent: percent)
         persist()
     }
 
@@ -151,6 +154,7 @@ public final class SessionStore: ObservableObject {
         sideProjects[index].percent = percent
         sideProjects[index].tags = tags
         sideProjects[index].intervalStart = now
+        sidePercents = sidePercents.recording(project: closing.name, percent: percent)
         persist()
         run(Accrual.flushCommands(main: nil, sides: [closing], at: now))
     }
@@ -326,7 +330,8 @@ public final class SessionStore: ObservableObject {
     }
 
     private func persist() {
-        let state = PersistedState(main: main, sideProjects: sideProjects, lastSeen: clock(), lastSetup: lastSetup)
+        let state = PersistedState(main: main, sideProjects: sideProjects, lastSeen: clock(), lastSetup: lastSetup,
+                                   sidePercents: sidePercents)
         do {
             try FileManager.default.createDirectory(
                 at: stateURL.deletingLastPathComponent(),
@@ -366,6 +371,7 @@ public final class SessionStore: ObservableObject {
         let external = currentRunningFrame()
 
         lastSetup = state?.lastSetup
+        sidePercents = state?.sidePercents ?? SidePercentMemory()
         // An interrupted setup supersedes any older snapshot, so "Resume all"
         // restores what was actually running when the session ended.
         if let recovered = recoveredMain {

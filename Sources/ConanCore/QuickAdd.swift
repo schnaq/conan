@@ -127,7 +127,7 @@ public enum QuickAdd {
         )
     }
 
-    private static func planSide(_ input: QuickAddInput, percent: Double, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
+    static func planSide(_ input: QuickAddInput, percent: Double, main: MainSession?, sides: [SideProject]) -> QuickAddAction {
         guard let main else { return .invalid(.needsMain) }
         guard !isSameName(main.project, input.project) else { return .invalid(.sameAsMain) }
         guard let running = sides.first(where: { isSameName($0.name, input.project) }) else {

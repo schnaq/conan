@@ -1,10 +1,9 @@
-import AppKit
 import SwiftUI
 import ConanCore
 
 /// The quick-add bar: what's running on top, one input line, a preview of
 /// what Return will do (so a switch never happens unannounced), and recent
-/// projects to pick with the arrow keys.
+/// projects to pick with the arrow keys (⌘Return adds the pick as a side project).
 struct QuickAddView: View {
     @EnvironmentObject private var store: SessionStore
     @EnvironmentObject private var ticker: Ticker
@@ -15,7 +14,7 @@ struct QuickAddView: View {
     @State private var text = ""
     /// The highlighted history row; nil while the input line is in charge.
     @State private var selection: Int?
-    @State private var arrowKeys = ArrowKeyMonitor()
+    @State private var historyKeys = HistoryKeyMonitor()
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -28,9 +27,12 @@ struct QuickAddView: View {
                 .controlSize(.large)
             // The panel is sized when it opens, so the preview always takes
             // two lines instead of growing while typing.
-            preview
-                .font(.callout)
-                .lineLimit(2, reservesSpace: true)
+            VStack(alignment: .leading, spacing: 4) {
+                preview
+                    .lineLimit(2, reservesSpace: true)
+                sideOption
+            }
+            .font(.callout)
             history
         }
         .padding(14)
@@ -38,9 +40,13 @@ struct QuickAddView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .onAppear {
             isFocused = true
-            arrowKeys.install(selection: $selection) { [store] in Self.historyEntries(of: store).count }
+            historyKeys.install(
+                selection: $selection,
+                rowCount: { [store] in Self.historyEntries(of: store).count },
+                onCommandReturn: { [store, onDone] index in Self.applyAsSide(row: index, store: store, onDone: onDone) }
+            )
         }
-        .onDisappear { arrowKeys.remove() }
+        .onDisappear { historyKeys.remove() }
         .onChange(of: text) { _ in selection = nil }   // typing takes over again
         .onChange(of: historyEntries.count) { count in
             if let selected = selection, selected >= count { selection = nil }
@@ -130,6 +136,47 @@ struct QuickAddView: View {
         .background(Color.accentColor.opacity(isSelected ? 0.25 : 0), in: RoundedRectangle(cornerRadius: 6))
     }
 
+    // MARK: - Side project option
+
+    private static func sideAction(for entry: QuickAddHistoryEntry, store: SessionStore) -> QuickAddAction? {
+        QuickAdd.planAsSide(entry, memory: store.sidePercents, main: store.main, sides: store.sideProjects)
+    }
+
+    /// What ⌘Return does with the selected row; a key hint while history is shown.
+    /// Only takes space when there is history to pick from.
+    @ViewBuilder private var sideOption: some View {
+        if !historyEntries.isEmpty {
+            Group {
+                if let selectedEntry, let side = Self.sideAction(for: selectedEntry, store: store) {
+                    let (icon, message, isValid) = Self.describe(side)
+                    Label("⌘↩ \(message)", systemImage: icon)
+                        .foregroundStyle(isValid ? Color.secondary : .orange)
+                } else {
+                    Text("↑↓ picks a recent project · ↩ starts it · ⌘↩ adds it as a side project")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+        }
+    }
+
+    /// ⌘Return on a history row: add it as a side project, or beep when it can't be.
+    private static func applyAsSide(row: Int, store: SessionStore, onDone: () -> Void) {
+        let entries = historyEntries(of: store)
+        guard entries.indices.contains(row),
+              let action = sideAction(for: entries[row], store: store)
+        else {
+            NSSound.beep()
+            return
+        }
+        if case .invalid = action {
+            NSSound.beep()
+            return
+        }
+        store.perform(action)
+        onDone()
+    }
+
     // MARK: - Preview
 
     private var action: QuickAddAction {
@@ -141,7 +188,7 @@ struct QuickAddView: View {
 
     @ViewBuilder private var preview: some View {
         if selectedEntry == nil && text.trimmingCharacters(in: .whitespaces).isEmpty {
-            Text("Add 15% for a side project · -name stops it · ↓ picks a recent one · Esc closes")
+            Text("Add 15% for a side project · -name stops it · Return applies · Esc closes")
                 .foregroundStyle(.secondary)
         } else {
             let (icon, message, isValid) = Self.describe(action)
@@ -213,59 +260,5 @@ struct QuickAddView: View {
         if case .invalid = action { return }
         store.perform(action)
         onDone()
-    }
-}
-
-/// Catches plain Up/Down in the quick-add panel before the text field does,
-/// so the history rows can be picked while typing focus stays in the field.
-/// Arrows that move nothing pass through to the field.
-@MainActor
-private final class ArrowKeyMonitor {
-    private static let downKeyCode: UInt16 = 125   // kVK_DownArrow
-    private static let upKeyCode: UInt16 = 126     // kVK_UpArrow
-    private static let modifiers: NSEvent.ModifierFlags = [.shift, .control, .option, .command]
-
-    private var monitor: Any?
-    private var selection: Binding<Int?>?
-    private var rowCount: (() -> Int)?
-
-    deinit {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-    }
-
-    func install(selection: Binding<Int?>, rowCount: @escaping () -> Int) {
-        self.selection = selection
-        self.rowCount = rowCount
-        guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, let delta = Self.delta(for: event) else { return event }
-            return self.move(by: delta) ? nil : event
-        }
-    }
-
-    /// +1 for a plain Down and -1 for a plain Up in the quick-add panel.
-    private static func delta(for event: NSEvent) -> Int? {
-        guard event.window is QuickAddPanel,
-              event.modifierFlags.intersection(modifiers).isEmpty
-        else { return nil }
-        switch event.keyCode {
-        case downKeyCode: return 1
-        case upKeyCode: return -1
-        default: return nil
-        }
-    }
-
-    /// Whether the highlighted row changed.
-    private func move(by delta: Int) -> Bool {
-        guard let selection, let rowCount else { return false }
-        let next = QuickAddHistory.step(selection.wrappedValue, by: delta, count: rowCount())
-        guard next != selection.wrappedValue else { return false }
-        selection.wrappedValue = next
-        return true
-    }
-
-    func remove() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
     }
 }

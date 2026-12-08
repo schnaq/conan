@@ -9,7 +9,6 @@ struct QuickAddView: View {
     let onDone: () -> Void
 
     @State private var text = ""
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -17,7 +16,6 @@ struct QuickAddView: View {
             Divider()
             CompletingTextField(placeholder: "project +tag +tag", text: $text,
                                 completion: completion, onSubmit: submit)
-                .focused($isFocused)
                 .controlSize(.large)
             // The panel is sized when it opens, so the preview always takes
             // two lines instead of growing while typing.
@@ -28,7 +26,6 @@ struct QuickAddView: View {
         .padding(14)
         .frame(width: 460, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .onAppear { isFocused = true }
         .onExitCommand(perform: onDone)
     }
 

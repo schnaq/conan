@@ -30,6 +30,10 @@ let package = Package(
             dependencies: ["ConanCore"]
         ),
         .testTarget(
+            name: "ConanAppTests",
+            dependencies: ["Conan", "ConanCore"]
+        ),
+        .testTarget(
             name: "ConanMacropadTests",
             dependencies: ["ConanMacropad", "ConanCore"]
         ),

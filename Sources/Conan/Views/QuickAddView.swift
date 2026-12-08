@@ -15,7 +15,6 @@ struct QuickAddView: View {
     /// The highlighted history row; nil while the input line is in charge.
     @State private var selection: Int?
     @State private var historyKeys = HistoryKeyMonitor()
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -23,7 +22,6 @@ struct QuickAddView: View {
             Divider()
             CompletingTextField(placeholder: "project +tag +tag", text: $text,
                                 completion: completion, onSubmit: submit)
-                .focused($isFocused)
                 .controlSize(.large)
             // The panel is sized when it opens, so the preview always takes
             // two lines instead of growing while typing.
@@ -39,7 +37,6 @@ struct QuickAddView: View {
         .frame(width: 460, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .onAppear {
-            isFocused = true
             historyKeys.install(
                 selection: $selection,
                 rowCount: { [store] in Self.historyEntries(of: store).count },

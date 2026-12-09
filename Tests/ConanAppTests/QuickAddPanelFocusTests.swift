@@ -35,6 +35,25 @@ final class QuickAddPanelFocusTests: XCTestCase {
         XCTAssertTrue(isEditingTextField(in: panel), "typing would go nowhere")
     }
 
+    func testQuickAddInputIsFocusedAgainOnEveryReopen() {
+        let stateURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("conan-focus-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: stateURL) }
+        let controller = QuickAddController(store: SessionStore(watson: nil, stateURL: stateURL), ticker: Ticker())
+        defer { NSApp.windows.filter { $0 is QuickAddPanel }.forEach { $0.orderOut(nil) } }
+
+        for opening in 1...3 {
+            controller.toggle()   // open
+            guard let opened = NSApp.windows.first(where: { $0 is QuickAddPanel && $0.isVisible }) else {
+                return XCTFail("quick-add panel didn't open")
+            }
+            XCTAssertTrue(isEditingTextField(in: opened), "opening \(opening): typing would go nowhere")
+            RunLoop.main.run(until: Date().addingTimeInterval(Self.settleTime))
+            XCTAssertTrue(isEditingTextField(in: opened), "opening \(opening): focus was lost again")
+            controller.toggle()   // close
+        }
+    }
+
     func testSwiftUIFocusStateFollowsTheAppKitFocus() {
         let focus = FocusProbe()
         show(FocusProbeView(probe: focus))

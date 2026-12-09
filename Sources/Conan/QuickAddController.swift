@@ -60,6 +60,9 @@ final class QuickAddController: ObservableObject {
             .environmentObject(ticker)
         panel.contentView = NSHostingView(rootView: root)
         position(panel)
+        // A reopen keeps the panel's frame, so nothing has laid the new view
+        // out yet; without its text field the panel would have nothing to focus.
+        panel.contentView?.layoutSubtreeIfNeeded()
         panel.makeKeyAndOrderFront(nil)
     }
 
